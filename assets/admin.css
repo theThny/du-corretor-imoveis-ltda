@@ -1,3 +1,5 @@
+/* hidden precisa vencer display:grid/flex das seções (login some quando logado) */
+[hidden]{display:none!important}
 /* Painel de imóveis — Du Corretor Imóveis Ltda
    Mesma identidade do site: navy #12355B, vermelho #C1272D, azul #1E7FB8, teal #35A3B4 */
 .admin-top{background:var(--ink);color:#fff}
