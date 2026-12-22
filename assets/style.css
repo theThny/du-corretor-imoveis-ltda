@@ -197,3 +197,120 @@ footer a:hover{color:#fff;text-decoration:underline}
 .filters button .count{color:var(--ink-soft);font-weight:500;font-size:.85em}
 .filters button[aria-pressed="true"] .count{color:var(--red)}
 #cidades-home{margin-bottom:44px}
+
+/* ---------- Responsividade: todas as telas ----------
+   Ajustes fluidos por cima do design original (sem mudar o visual):
+   celular pequeno (320) ao desktop/TV (1920+). */
+html,body{overflow-x:clip}
+img,svg{max-width:100%}
+.hero-grid>*,.split>*,.detail-grid>*,.footer-grid>*,.listing>*{min-width:0}
+h1,h2,.listing h3,.bairro-row .name{overflow-wrap:break-word}
+.price,.detail-price,.contact-list a,footer a{overflow-wrap:anywhere}
+.btn{max-width:100%;justify-content:center;text-align:center;white-space:normal;min-height:48px}
+.link-arrow{display:inline-block;padding:6px 0 5px}
+.menu-btn{min-width:44px;min-height:44px}
+.filters button{min-height:44px}
+.caption{flex-wrap:wrap}
+.split-photo{width:100%;height:clamp(300px,60vw,460px);object-fit:cover}
+.whats-sticky{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+
+/* Tablet / notebook pequeno: listing em 3 colunas (preço sob o texto),
+   para a coluna de informações não ficar estrangulada entre 900–1099px */
+@media(min-width:700px) and (max-width:1099px){
+  .listing{grid-template-columns:52px minmax(240px,320px) minmax(0,1fr);gap:16px 28px}
+  .listing .num{grid-row:span 2}
+  .listing .listing-photo{grid-row:span 2}
+  .listing img{height:100%;min-height:190px}
+  .listing .price-col{grid-column:3;display:flex;align-items:baseline;gap:22px;flex-wrap:wrap}
+  .listing .price{margin-top:0;font-size:30px}
+}
+@media(min-width:1100px){
+  .listing{grid-template-columns:64px 340px minmax(0,1fr) auto;gap:36px}
+  .listing img{height:200px}
+  .listing .price-col{text-align:right;border-left:1px solid var(--line);padding-left:36px}
+  .listing .price{margin-top:0}
+}
+/* Header e splits respirando entre 900–1023px */
+@media(min-width:900px) and (max-width:1023px){
+  .nav{gap:22px}
+  .btn-top{padding:12px 16px}
+  .hero-grid{gap:40px}
+  .split{gap:44px}
+  .detail-grid{gap:40px}
+}
+/* Tablet em retrato: foto do hero e formulário sem esticar demais */
+@media(min-width:641px) and (max-width:899px){
+  .hero-photo img{height:480px}
+  .split .form-box{max-width:640px}
+  .detail-grid{max-width:760px}
+}
+/* TV / desktop grande: conteúdo um pouco mais largo, sem esticar o texto */
+@media(min-width:1600px){:root{--max:1360px}}
+
+/* Celular */
+@media(max-width:640px){
+  .wrap{padding:0 16px}
+  .topbar-in{padding:10px 16px}
+  .logo img{height:48px}
+  .mobile-nav{padding:8px 16px 16px}
+  h1{font-size:clamp(36px,11vw,44px)}
+  h2{font-size:clamp(30px,8.5vw,34px)}
+  .lede{font-size:17.5px}
+  .label{font-size:12px;letter-spacing:.13em;gap:10px;flex-wrap:wrap}
+  .label::before{width:24px;flex:none}
+  section{padding:48px 0}
+  .sec-head{margin-bottom:30px;gap:14px}
+  .peaks{width:180px}
+  .hero{padding-top:36px}
+  .hero h1{margin:18px 0 20px}
+  .hero-cta{gap:12px}
+  .hero-cta .btn{flex:1 1 auto}
+  .hero-photo img{height:clamp(260px,72vw,420px)}
+  .hero-points{grid-template-columns:1fr;margin-top:28px}
+  .hero-points div{padding:14px 0 2px}
+  .hero-points div+div{border-left:0;border-top:1px solid var(--line);padding-left:0}
+  .stats{grid-template-columns:1fr;margin-top:28px}
+  .stats div{padding:14px 0 2px}
+  .stats div+div{border-left:0;border-top:1px solid var(--line);padding-left:0}
+  .trustbar{margin-top:44px}
+  .trustbar-in{gap:10px 24px;font-size:14px;padding-top:20px;padding-bottom:20px}
+  .listing{gap:14px;padding:24px 0}
+  .listing .num{font-size:32px}
+  .listing img{height:clamp(190px,58vw,230px)}
+  .listing h3{font-size:27px}
+  .price{font-size:30px}
+  .filters{gap:6px 20px}
+  .filters button{font-size:16px}
+  .bairro-row{gap:14px;padding:18px 0}
+  .bairro-row .name{font-size:24px;min-width:0}
+  .form-box{padding:26px 20px}
+  .form-box h2{font-size:30px}
+  .gallery-main{height:clamp(240px,68vw,340px)}
+  .thumbs{gap:8px}
+  .thumbs img{height:72px}
+  .thumbs button{min-height:44px}
+  .detail-grid{padding:26px 0 56px;gap:32px}
+  .detail-price{font-size:36px}
+  .spec-list li{flex-wrap:wrap;gap:4px 16px}
+  .spec-list strong{text-align:right;margin-left:auto}
+  .contact-list a{font-size:21px}
+  .cta-band{padding:52px 0}
+  footer{padding:48px 0 104px}
+  .footer-logo img{height:64px}
+  footer a{padding:8px 0}
+  .whats-sticky{left:12px;right:12px;padding:16px}
+}
+/* Celular bem pequeno (320–380px) */
+@media(max-width:380px){
+  .logo img{height:44px}
+  .btn{padding:13px 18px;font-size:15.5px}
+  .trustbar-in{font-size:13.5px}
+  .caption{font-size:13px}
+  .filters{gap:4px 16px}
+}
+
+/* Rodapé sempre no fim da janela (sticky footer), mesmo com pouco conteúdo */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+main{flex:1 0 auto;width:100%}
+footer{flex:none}
+.footer-bottom{color:#C3D2E4}

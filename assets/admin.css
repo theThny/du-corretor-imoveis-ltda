@@ -145,3 +145,65 @@ legend{font-weight:700;padding:0 8px}
 #recuperar-msg{color:var(--ink-soft);font-weight:600;min-height:1.2em}
 #nova-senha-msg{color:var(--red);font-weight:600;min-height:1.2em}
 .sessao-info{color:var(--ink-soft);font-size:14px;font-weight:600;align-self:center}
+
+/* ---------- Responsividade do painel: todas as telas ---------- */
+.login-grid>*,.app-grid>*,.grid-2>*,.item-row>*{min-width:0}
+.btn-admin{min-height:44px}
+.admin-link{display:inline-block;padding:8px 0 6px}
+.sessao-info,.editor-id,.aviso{overflow-wrap:anywhere}
+.chips button,.photo-actions button{min-height:40px}
+/* Prévia do card: nunca espremida (o editor tem largura limitada
+   mesmo em tela grande, então o layout de 4 colunas não cabe) */
+@media(min-width:700px){
+  .preview-box .listing{grid-template-columns:44px 220px minmax(0,1fr);gap:14px 24px}
+  .preview-box .listing .num{grid-row:span 2;font-size:32px}
+  .preview-box .listing .listing-photo{grid-row:span 2}
+  .preview-box .listing img{height:100%;min-height:160px}
+  .preview-box .listing .price-col{grid-column:3;display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;border-left:0;padding-left:0;text-align:left}
+  .preview-box .listing .price{margin-top:0;font-size:28px}
+  .preview-box .listing h3{font-size:27px}
+}
+/* Tablet em retrato: login sem esticar de ponta a ponta */
+@media(max-width:899px){
+  .login-intro,.login-box{max-width:620px;width:100%}
+}
+/* Celular */
+@media(max-width:640px){
+  .admin-top-in{padding:12px 16px;gap:12px}
+  .admin-logo img{height:40px}
+  .admin-top-title strong{font-size:19px}
+  .admin-top-title span{font-size:12px}
+  .admin-top-actions{margin-left:0;width:100%;justify-content:space-between}
+  .admin-wrap{padding:22px 16px 56px}
+  .login-grid{gap:28px}
+  .login-intro h1{font-size:clamp(32px,10vw,38px);margin:14px 0}
+  .editor{padding:22px 16px}
+  .editor-head h2{font-size:28px}
+  fieldset{padding:14px}
+  .spec-row{grid-template-columns:minmax(0,1fr) auto}
+  .spec-row input:nth-child(2){grid-column:1}
+  .spec-row button{grid-column:2;grid-row:1/3;min-width:44px}
+  .chips button{padding:10px 14px}
+  .photo-grid{grid-template-columns:repeat(auto-fill,minmax(min(128px,100%),1fr));gap:10px}
+  .photo-cell img{height:96px}
+  .photo-actions button{padding:10px 6px}
+  .upload-zone{padding:22px 14px}
+  .list-head{flex-wrap:wrap}
+  .item-row{grid-template-columns:60px minmax(0,1fr);gap:12px;padding:12px 4px}
+  .item-row img{width:60px;height:48px}
+  .publish-actions{width:100%}
+  .publish-actions .btn-admin{flex:1 1 auto}
+  .editor-actions .btn-admin{flex:1 1 auto}
+  .link-btn{padding:10px 6px}
+  .preview-box .listing{grid-template-columns:minmax(0,1fr);gap:12px}
+  .preview-box .listing .num{font-size:28px}
+  .preview-box .listing img{height:180px}
+  .admin-footer{padding:20px 16px 36px}
+}
+
+/* Rodapé do painel: no fim da janela e legível sobre o navy
+   (o <footer> herdava o fundo navy do site com texto azul-acinzentado) */
+.admin-wrap{flex:1 0 auto;width:100%;display:flex;flex-direction:column}
+#view-login{margin:auto 0;width:100%}
+.admin-footer{flex:none;background:#0C2745;color:#D8E2EF;font-size:15.5px;
+  border-top:0;padding:26px 20px}
