@@ -122,6 +122,20 @@
     });
   }
 
+  /* ---------- olhinho de mostrar/ocultar senha ---------- */
+  document.querySelectorAll("[data-olho]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var campo = $(btn.getAttribute("data-olho"));
+      if (!campo) return;
+      var mostrar = campo.type === "password";
+      campo.type = mostrar ? "text" : "password";
+      btn.setAttribute("aria-pressed", String(mostrar));
+      btn.setAttribute("aria-label", mostrar ? "Ocultar senha" : "Mostrar senha");
+      btn.title = mostrar ? "Ocultar senha" : "Mostrar senha";
+      campo.focus();
+    });
+  });
+
   /* ---------- login / recuperação / sair ---------- */
   $("form-login").addEventListener("submit", function (e) {
     e.preventDefault();

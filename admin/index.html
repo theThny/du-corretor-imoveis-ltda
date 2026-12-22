@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,650&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/style.css?v=6">
-<link rel="stylesheet" href="../assets/admin.css?v=3"></head><body>
+<link rel="stylesheet" href="../assets/admin.css?v=4"></head><body>
 
 <header class="admin-top">
   <div class="admin-top-in">
@@ -48,7 +48,7 @@
         </div>
         <div class="field">
           <label for="senha">Senha</label>
-          <input type="password" id="senha" autocomplete="current-password" placeholder="Sua senha" required>
+          <div class="senha-wrap"><input type="password" id="senha" autocomplete="current-password" placeholder="Sua senha" required><button type="button" class="btn-olho" data-olho="senha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="olho-aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><svg class="olho-fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-2.7 3.2M6.6 8A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.3 3.3-.7"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg></button></div>
         </div>
         <button type="submit" class="btn btn-red login-submit" id="btn-entrar">Entrar no painel</button>
         <p class="form-note" id="login-erro" role="alert"></p>
@@ -68,7 +68,7 @@
         <p id="nova-senha-intro">Você chegou pelo link de recuperação. Crie uma senha nova para continuar.</p>
         <div class="field">
           <label for="nova-senha">Nova senha</label>
-          <input type="password" id="nova-senha" autocomplete="new-password" minlength="8" placeholder="Pelo menos 8 caracteres" required>
+          <div class="senha-wrap"><input type="password" id="nova-senha" autocomplete="new-password" minlength="8" placeholder="Pelo menos 8 caracteres" required><button type="button" class="btn-olho" data-olho="nova-senha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="olho-aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><svg class="olho-fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-2.7 3.2M6.6 8A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.2 0 2.3-.3 3.3-.7"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg></button></div>
         </div>
         <button type="submit" class="btn btn-red login-submit" id="btn-nova-senha">Salvar nova senha</button>
         <p class="form-note" id="nova-senha-msg" role="alert"></p>
@@ -210,5 +210,5 @@
 
 <script src="../assets/config.js?v=1"></script>
 <script src="../assets/supabase-client.js?v=1"></script>
-<script src="../assets/admin.js?v=4"></script>
+<script src="../assets/admin.js?v=5"></script>
 </body></html>

@@ -207,3 +207,16 @@ legend{font-weight:700;padding:0 8px}
 #view-login{margin:auto 0;width:100%}
 .admin-footer{flex:none;background:#0C2745;color:#D8E2EF;font-size:15.5px;
   border-top:0;padding:26px 20px}
+
+/* Olhinho de mostrar/ocultar senha */
+.senha-wrap{position:relative}
+.senha-wrap input{padding-right:52px}
+.btn-olho{position:absolute;top:50%;right:4px;transform:translateY(-50%);
+  width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+  background:none;border:0;color:var(--ink-soft);cursor:pointer;padding:0}
+.btn-olho svg{width:22px;height:22px;flex:none}
+.btn-olho .olho-fechado{display:none}
+.btn-olho[aria-pressed="true"] .olho-aberto{display:none}
+.btn-olho[aria-pressed="true"] .olho-fechado{display:block}
+.btn-olho:hover{color:var(--ink)}
+.btn-olho:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
