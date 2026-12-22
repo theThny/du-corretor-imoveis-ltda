@@ -662,3 +662,35 @@ footer{border-radius:var(--r-xl) var(--r-xl) 0 0;padding:72px 0 120px}
   .filters button{padding:11px 16px;font-size:15px}
   .numeros-grid strong{font-size:46px}}
 @media(prefers-reduced-motion:reduce){.cat-card img,.bairros-grid .bairro-row,.btn{transition:none}}
+
+/* ============================================================
+   Inversão do topo da tela inicial (pedido do Anthony):
+   fundo azul atrás da pílula branca do menu (antes bege, a
+   pílula sumia: 1.06:1) e hero grande bege (antes navy),
+   com textos/ícones adaptados. Só na home (.page-index);
+   demais páginas e /admin intactos.
+   ============================================================ */
+.page-index .topbar{background:linear-gradient(var(--ink) 78%,transparent)}
+.page-index .hero{background:var(--ink);padding-bottom:18px}
+.page-index .hero>.wrap{background:var(--paper-2);color:var(--ink)}
+.page-index .hero>.wrap::after{border-color:rgba(23,106,156,.35)}
+.page-index .hero .peaks path:nth-child(1){stroke:var(--red)}
+.page-index .hero .peaks path:nth-child(2){stroke:var(--blue-text)}
+.page-index .hero .peaks path:nth-child(3){stroke:#16616B}
+.page-index .hero .label{color:#16616B}
+.page-index .hero .label::before{background:#16616B}
+.page-index .hero h1{color:var(--ink)}
+.page-index .hero .lede{color:var(--ink-soft)}
+.page-index .hero-cta .link-arrow{color:var(--ink);border-color:var(--red)}
+.page-index .hero-cta .link-arrow:hover{color:var(--red)}
+.page-index .hero-points{border-top-color:#C9BFA9}
+.page-index .hero-points div+div{border-left-color:#C9BFA9}
+.page-index .hero-points .ic{color:var(--red)}
+.page-index .hero-points strong{color:var(--ink)}
+.page-index .hero-points span{color:var(--ink-soft)}
+.page-index .hero .caption{color:var(--ink-soft)}
+.page-index .hero .caption b{color:var(--ink)}
+.page-index .trustbar-in{border:1px solid rgba(255,255,255,.28)}
+@media(max-width:760px){
+  .page-index .hero-points div+div{border-top-color:#C9BFA9}
+}
