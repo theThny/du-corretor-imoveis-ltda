@@ -695,3 +695,22 @@ footer{border-radius:var(--r-xl) var(--r-xl) 0 0;padding:72px 0 120px}
 @media(max-width:760px){
   .page-index .hero-points div+div{border-top-color:#C9BFA9}
 }
+
+/* Quem é o Du Corretor (página Sobre) */
+.quem-du{padding:56px 0 8px}
+.quem-du-grid{display:grid;gap:40px;align-items:center}
+@media(min-width:900px){.quem-du-grid{grid-template-columns:340px 1fr;gap:64px}}
+.quem-du-foto{margin:0;max-width:340px}
+.quem-du-foto img{width:100%;height:auto;display:block;border-radius:28px;border:6px solid #fff;box-shadow:18px 18px 0 var(--ink),0 24px 60px -28px rgba(18,53,91,.45)}
+.quem-du-foto figcaption{margin-top:26px}
+.quem-du-foto figcaption strong{display:block;font-family:var(--serif);font-size:22px;color:var(--ink)}
+.quem-du-foto figcaption span{color:var(--ink-soft);font-size:15px}
+.quem-du-texto h1{font-size:clamp(38px,6vw,64px);line-height:1.05;margin:20px 0 22px}
+.quem-du-texto h1 em{color:var(--red)}
+.credenciais{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:14px}
+@media(min-width:700px){.credenciais{grid-template-columns:1fr 1fr}}
+.credenciais li{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--ink-soft)}
+.credenciais strong{color:var(--ink)}
+.credenciais .ic{color:var(--red);flex:none;margin-top:2px}
+.credenciais .ic-svg{width:22px;height:22px}
+.quem-du-cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:34px}
