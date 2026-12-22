@@ -314,3 +314,9 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 main{flex:1 0 auto;width:100%}
 footer{flex:none}
 .footer-bottom{color:#C3D2E4}
+
+/* Botão de administrador no rodapé */
+footer a.btn-admin-footer{align-self:center;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;background:#C1272D;color:#fff;font-weight:600;font-size:15px;border-radius:999px;text-decoration:none;white-space:nowrap}
+footer a.btn-admin-footer:hover{background:#A51F25;color:#fff;text-decoration:none}
+footer a.btn-admin-footer:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:480px){footer a.btn-admin-footer{white-space:normal;text-align:center}}
