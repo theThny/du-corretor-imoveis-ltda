@@ -78,7 +78,7 @@ section{padding:64px 0}
 .hero-points strong{display:block;font-size:15px}
 .hero-points span{font-size:14px;color:var(--ink-soft)}
 .trustbar{margin-top:56px;background:var(--ink);color:#fff}
-.trustbar-in{display:flex;flex-wrap:wrap;gap:12px 40px;justify-content:space-between;padding:20px 0;font-size:15px}
+.trustbar-in{display:flex;flex-wrap:wrap;gap:14px 44px;justify-content:space-between;padding-top:26px;padding-bottom:26px;font-size:15px;line-height:1.6}
 .trustbar b{letter-spacing:.06em}
 
 /* Listing rows — editorial index, not cards */
@@ -169,7 +169,7 @@ footer{background:#0C2745;color:#D8E2EF;padding:56px 0 110px}
 @media(min-width:900px){footer{padding-bottom:48px}}
 .footer-grid{display:grid;gap:36px}
 @media(min-width:900px){.footer-grid{grid-template-columns:1.3fr 1fr 1fr}}
-.footer-logo{background:#fff;display:inline-block;padding:12px 16px}
+.footer-logo{display:inline-block}
 .footer-logo img{height:74px;width:auto}
 footer h3{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#fff;margin-bottom:16px}
 footer a{display:block;color:#D8E2EF;text-decoration:none;padding:5px 0}
