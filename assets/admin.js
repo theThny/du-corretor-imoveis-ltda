@@ -1,15 +1,11 @@
-/* Painel de imóveis — Du Corretor Imóveis Ltda
-   Publica direto no GitHub (theThny/du-corretor-imoveis-ltda, branch main)
-   usando o token fine-grained do próprio administrador.
-   O token vive só em sessionStorage: nunca no código, nunca em URL/log. */
+/* Painel de imóveis — Du Corretor Imóveis Ltda (/admin)
+   Login com e-mail e senha (Supabase Auth). Imóveis na tabela `imoveis`
+   e fotos no bucket `fotos-imoveis` do Supabase Storage.
+   Configuração em assets/config.js; cliente em assets/supabase-client.js.
+   Modo de teste: /admin/?demo=1 simula tudo com o catálogo JSON local. */
 (function () {
   "use strict";
 
-  var OWNER = "theThny";
-  var REPO = "du-corretor-imoveis-ltda";
-  var BRANCH = "main";
-  var API = "https://api.github.com/repos/" + OWNER + "/" + REPO;
-  var TOKEN_KEY = "du_admin_token";
   var MAX_FOTOS = 10;
   var CATEGORIAS = { casas: "Casas", lotes: "Lotes", chacaras: "Chácaras", comercial: "Comercial" };
   var STATUS = { publicado: "Publicado", rascunho: "Rascunho", vendido: "Vendido" };
@@ -43,18 +39,8 @@
     if (outrosIds && outrosIds.indexOf(im.id) !== -1) erros.push("Já existe um imóvel com esse endereço. Mude o título ou o endereço.");
     return erros;
   }
-  /* Monta as entradas da árvore do commit: JSON + fotos novas + exclusões.
-     fotoBlobs: [{path, sha}] já enviados; deletedPaths: caminhos a remover. */
-  function buildTreeEntries(jsonSha, fotoBlobs, deletedPaths) {
-    var entries = [{ path: "assets/imoveis.json", mode: "100644", type: "blob", sha: jsonSha }];
-    var vistos = { "assets/imoveis.json": true };
-    (fotoBlobs || []).forEach(function (f) {
-      if (!vistos[f.path]) { vistos[f.path] = true; entries.push({ path: f.path, mode: "100644", type: "blob", sha: f.sha }); }
-    });
-    (deletedPaths || []).forEach(function (p) {
-      if (!vistos[p]) { vistos[p] = true; entries.push({ path: p, mode: "100644", type: "blob", sha: null }); }
-    });
-    return entries;
+  function fotoPath(imovelId, indice, carimbo) {
+    return imovelId + "/" + carimbo + "-" + (indice + 1) + ".jpg";
   }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) {
@@ -63,24 +49,26 @@
   }
   function safeFoto(src) {
     var s = String(src || "");
-    return (/^https?:\/\//i.test(s) || /^assets\//.test(s) || /^data:image\//.test(s) || /^blob:/.test(s)) ? s : "";
+    return (/^https?:\/\//i.test(s) || /^assets\//.test(s) || /^\.\.\/assets\//.test(s) ||
+      /^data:image\//.test(s) || /^blob:/.test(s)) ? s : "";
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { slugify: slugify, idUnico: idUnico, validarImovel: validarImovel, buildTreeEntries: buildTreeEntries, MAX_FOTOS: MAX_FOTOS };
+    module.exports = { slugify: slugify, idUnico: idUnico, validarImovel: validarImovel, fotoPath: fotoPath, MAX_FOTOS: MAX_FOTOS };
   }
   if (typeof document === "undefined") return;
 
-  /* ---------- estado ---------- */
+  var sb = window.DuSupabase;
   var demo = new URLSearchParams(location.search).get("demo") === "1";
-  var token = null;
-  var catalogo = [];          // estado atual no painel
-  var catalogoBase = "[]";    // JSON como estava no site ao carregar/publicar
-  var fotosPendentes = {};    // path -> base64 (fotos novas ainda não publicadas)
-  var fotosRemovidas = [];    // paths locais a excluir no próximo commit
-  var editandoId = null;      // id do imóvel aberto no editor (null = novo)
-  var fotosEditor = [];       // [{src, path|null, base64|null, nova}]
+
+  /* ---------- estado ---------- */
+  var catalogo = [];
+  var editandoId = null;        // id aberto no editor (null = novo)
+  var fotosEditor = [];         // [{src, storagePath|null, blob|null, nova}]
+  var fotosRemovidasEditor = [];// storagePaths removidos nesta edição
   var idManual = false;
+  var editorSujo = false;
+  var salvando = false;
 
   function $(id) { return document.getElementById(id); }
   function aviso(msg, erro) {
@@ -90,112 +78,156 @@
     el.hidden = false;
     el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
-  function esconderAviso() { $("aviso").hidden = true; }
 
-  /* ---------- GitHub API ---------- */
-  function gh(path, opts) {
-    opts = opts || {};
-    return fetch(API + path, {
-      method: opts.method || "GET",
-      headers: {
-        "Authorization": "Bearer " + token,
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "Content-Type": "application/json"
-      },
-      body: opts.body ? JSON.stringify(opts.body) : undefined
-    }).then(function (r) {
-      return r.text().then(function (txt) {
-        var data = null;
-        try { data = txt ? JSON.parse(txt) : null; } catch (e) { /* corpo não-JSON */ }
-        if (!r.ok) {
-          var err = new Error(mensagemErro(r.status, data));
-          err.status = r.status;
-          throw err;
-        }
-        return data;
-      });
-    }, function () {
-      throw new Error("Sem conexão com o GitHub. Confira a internet e tente de novo.");
-    });
-  }
-  function mensagemErro(status, data) {
-    if (status === 401) return "Token inválido ou vencido. Crie um token novo e entre de novo.";
-    if (status === 403) return "O GitHub recusou: o token não tem permissão de escrita neste repositório. Confira se ele foi criado só para theThny/du-corretor-imoveis-ltda com Contents: Read and write.";
-    if (status === 404) return "Não encontrei o repositório com esse token. Confira se o token inclui theThny/du-corretor-imoveis-ltda.";
-    if (status === 409 || status === 422) return "O site mudou enquanto você editava. Toque em “Recarregar do site”, confira os imóveis e publique de novo.";
-    return "O GitHub respondeu com erro " + status + (data && data.message ? " (" + data.message + ")" : "") + ". Tente de novo em instantes.";
-  }
-  function b64decodeUtf8(b64) {
-    var bin = atob(String(b64).replace(/\n/g, ""));
-    var bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder("utf-8").decode(bytes);
-  }
-
-  function carregarCatalogo() {
-    if (demo) {
-      return fetch("assets/imoveis.json", { cache: "no-cache" }).then(function (r) { return r.json(); });
-    }
-    return gh("/contents/assets/imoveis.json?ref=" + BRANCH).then(function (data) {
-      return JSON.parse(b64decodeUtf8(data.content));
-    });
-  }
-
-  /* ---------- login ---------- */
-  function mostrarApp() {
-    $("view-login").hidden = true;
-    $("view-app").hidden = false;
-    $("btn-sair").hidden = false;
-  }
-  function entrar(tok) {
-    token = tok;
-    return gh("").then(function (repo) {
-      if (!repo.permissions || !repo.permissions.push) {
-        throw new Error("Essa conta não tem permissão de escrita neste repositório. Peça acesso de colaborador ao dono do site.");
-      }
-      return carregarCatalogo();
-    }).then(function (dados) {
-      sessionStorage.setItem(TOKEN_KEY, token);
-      catalogo = Array.isArray(dados) ? dados : [];
-      catalogoBase = JSON.stringify(catalogo);
-      fotosPendentes = {}; fotosRemovidas = [];
-      mostrarApp();
-      renderLista();
-      novoImovel();
-      atualizarBarraPublicacao();
-      aviso("Você entrou. São <strong>" + catalogo.length + " imóveis</strong> no catálogo. Edite à esquerda ou crie um novo.");
-    });
-  }
-  $("form-login").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var tok = $("token").value.trim();
-    if (!tok) return;
-    $("btn-entrar").disabled = true;
-    $("btn-entrar").textContent = "Conferindo o token…";
-    $("login-erro").textContent = "";
-    entrar(tok).catch(function (err) {
-      token = null;
-      sessionStorage.removeItem(TOKEN_KEY);
-      $("login-erro").textContent = err.message;
-    }).finally(function () {
-      $("btn-entrar").disabled = false;
-      $("btn-entrar").textContent = "Entrar no painel";
-    });
-  });
-  $("btn-sair").addEventListener("click", function () {
-    if (temPendencias() && !confirm("Há alterações ainda não publicadas. Sair mesmo assim e perder essas alterações?")) return;
-    sessionStorage.removeItem(TOKEN_KEY);
-    token = null; catalogo = []; fotosPendentes = {}; fotosRemovidas = [];
-    $("token").value = "";
+  /* ---------- telas ---------- */
+  function mostrarLogin() {
     $("view-app").hidden = true;
     $("view-login").hidden = false;
     $("btn-sair").hidden = true;
-    aviso("Você saiu. O token foi apagado desta aba.");
+    $("form-login").hidden = false;
+    $("form-recuperar").hidden = true;
+    $("form-nova-senha").hidden = true;
+  }
+  function mostrarApp(email) {
+    $("view-login").hidden = true;
+    $("view-app").hidden = false;
+    $("btn-sair").hidden = false;
+    $("sessao-info").textContent = demo ? "Modo de teste" : (email || "");
+    $("publish-status").textContent = demo
+      ? "Modo de teste: nada do que você fizer aqui vai para o site."
+      : "Alterações salvas aqui aparecem no site na hora.";
+  }
+  function carregarCatalogo() {
+    if (demo) {
+      return fetch("../assets/imoveis.json", { cache: "no-cache" })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    }
+    return sb.listAll();
+  }
+  function abrirPainel(email) {
+    return carregarCatalogo().then(function (dados) {
+      catalogo = (Array.isArray(dados) ? dados : []).map(function (im) {
+        im.specs = (im.specs && typeof im.specs === "object" && !Array.isArray(im.specs)) ? im.specs : {};
+        im.fotos = Array.isArray(im.fotos) ? im.fotos : [];
+        im.status = im.status || "publicado";
+        return im;
+      });
+      mostrarApp(email);
+      atualizarSugestoesCidades();
+      renderLista();
+      novoImovel();
+      aviso(demo
+        ? "<strong>Modo de teste</strong> (demo=1): você pode mexer em tudo, mas nada é gravado no banco de dados."
+        : "Você entrou. São <strong>" + catalogo.length + " imóveis</strong> no catálogo. Edite à esquerda ou crie um novo.");
+    });
+  }
+
+  /* ---------- login / recuperação / sair ---------- */
+  $("form-login").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("email").value.trim();
+    var senha = $("senha").value;
+    if (!email || !senha) return;
+    var btn = $("btn-entrar");
+    btn.disabled = true;
+    btn.textContent = "Entrando…";
+    $("login-erro").textContent = "";
+    sb.login(email, senha)
+      .then(function (sessao) {
+        return sb.checkAdmin(sessao.user.id).then(function (ehAdmin) {
+          if (!ehAdmin) {
+            return sb.logout().then(function () {
+              throw new Error("Este e-mail entrou, mas não está na lista de administradores do painel. Peça para o responsável liberar seu acesso.");
+            });
+          }
+          return abrirPainel(sessao.user.email);
+        });
+      })
+      .catch(function (err) { $("login-erro").textContent = err.message; })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = "Entrar no painel";
+        $("senha").value = "";
+      });
   });
+  $("btn-esqueci").addEventListener("click", function () {
+    $("form-login").hidden = true;
+    $("form-recuperar").hidden = false;
+    $("email-recuperar").value = $("email").value;
+    $("email-recuperar").focus();
+  });
+  $("btn-voltar-login").addEventListener("click", mostrarLogin);
+  $("form-recuperar").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("email-recuperar").value.trim();
+    if (!email) return;
+    var btn = $("btn-recuperar");
+    btn.disabled = true;
+    btn.textContent = "Enviando…";
+    $("recuperar-msg").textContent = "";
+    sb.recoverPassword(email, location.origin + location.pathname)
+      .then(function () {
+        $("recuperar-msg").textContent = "Se este e-mail tiver acesso ao painel, o link de recuperação chega em instantes. Confira também a caixa de spam.";
+      })
+      .catch(function (err) { $("recuperar-msg").textContent = err.message; })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = "Enviar link de recuperação";
+      });
+  });
+  var recoveryToken = null;
+  $("form-nova-senha").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var nova = $("nova-senha").value;
+    if (!nova || nova.length < 8) {
+      $("nova-senha-msg").textContent = "A senha precisa de pelo menos 8 caracteres.";
+      return;
+    }
+    var btn = $("btn-nova-senha");
+    btn.disabled = true;
+    btn.textContent = "Salvando…";
+    sb.updatePassword(nova, recoveryToken)
+      .then(function () {
+        recoveryToken = null;
+        history.replaceState(null, "", location.pathname + location.search);
+        mostrarLogin();
+        $("login-erro").textContent = "Senha alterada. Entre com a senha nova.";
+        $("email").focus();
+      })
+      .catch(function (err) {
+        $("nova-senha-msg").textContent = "Não consegui trocar a senha: " + err.message + " Peça um link novo em “Esqueci minha senha”.";
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = "Salvar nova senha";
+      });
+  });
+  $("btn-sair").addEventListener("click", function () {
+    if (editorSujo && !confirm("Há alterações no formulário ainda não salvas. Sair mesmo assim?")) return;
+    sb.logout().then(function () {
+      catalogo = []; fotosEditor = []; fotosRemovidasEditor = []; editorSujo = false;
+      mostrarLogin();
+      aviso("Você saiu do painel.");
+    });
+  });
+
+  /* Cidades já cadastradas como sugestão no formulário (datalist),
+     sem impedir cidade nova: é só digitar. */
+  function atualizarSugestoesCidades() {
+    var vistas = {};
+    ["Malacacheta/MG", "Água Boa/MG"].concat(catalogo.map(function (im) { return im.cidade; }))
+      .forEach(function (c) {
+        c = String(c || "").trim();
+        if (c) vistas[c] = true;
+      });
+    $("cidades-sugeridas").innerHTML = Object.keys(vistas)
+      .sort(function (a, b) { return a.localeCompare(b, "pt-BR"); })
+      .map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join("");
+  }
 
   /* ---------- lista ---------- */
   function renderLista() {
+    atualizarSugestoesCidades();
     var busca = $("busca").value.trim().toLowerCase();
     var filtro = $("filtro-status").value;
     var lista = catalogo.filter(function (im) {
@@ -230,8 +262,10 @@
       '<button type="button" aria-label="Remover característica">×</button>';
     div.querySelector(".spec-k").value = rotulo || "";
     div.querySelector(".spec-v").value = valor || "";
-    div.querySelector("button").addEventListener("click", function () { div.remove(); atualizarPreview(); });
-    div.addEventListener("input", atualizarPreview);
+    div.querySelector("button").addEventListener("click", function () {
+      div.remove(); editorSujo = true; atualizarPreview();
+    });
+    div.addEventListener("input", function () { editorSujo = true; atualizarPreview(); });
     return div;
   }
   function renderChips() {
@@ -242,6 +276,7 @@
       b.addEventListener("click", function () {
         var row = specRow(b.dataset.spec, "");
         $("spec-rows").appendChild(row);
+        editorSujo = true;
         row.querySelector(".spec-v").focus();
       });
     });
@@ -249,12 +284,15 @@
   $("btn-add-spec").addEventListener("click", function () {
     var row = specRow("", "");
     $("spec-rows").appendChild(row);
+    editorSujo = true;
     row.querySelector(".spec-k").focus();
   });
 
   function preencherEditor(im, novo) {
     editandoId = novo ? null : im.id;
     idManual = !novo;
+    editorSujo = false;
+    fotosRemovidasEditor = [];
     $("editor-title").textContent = novo ? "Novo imóvel" : "Editar imóvel";
     $("editor-id").textContent = novo ? "" : "imovel.html?id=" + im.id;
     $("f-titulo").value = im.titulo || "";
@@ -273,7 +311,7 @@
     var specs = im.specs || {};
     Object.keys(specs).forEach(function (k) { $("spec-rows").appendChild(specRow(k, specs[k])); });
     fotosEditor = (im.fotos || []).map(function (src) {
-      return { src: src, path: /^assets\//.test(src) ? src : null, base64: null, nova: false };
+      return { src: src, storagePath: sb ? sb.storagePathFromUrl(src) : null, blob: null, nova: false };
     });
     $("btn-duplicar").hidden = novo;
     $("btn-excluir").hidden = novo;
@@ -288,10 +326,12 @@
   function abrirImovel(id) {
     var im = catalogo.filter(function (x) { return x.id === id; })[0];
     if (!im) return;
+    if (editorSujo && !confirm("Há alterações no formulário ainda não salvas. Trocar de imóvel e perder essas alterações?")) return;
     preencherEditor(JSON.parse(JSON.stringify(im)), false);
     if (window.innerWidth < 1024) $("form-imovel").scrollIntoView({ behavior: "smooth" });
   }
   $("btn-novo").addEventListener("click", function () {
+    if (editorSujo && !confirm("Há alterações no formulário ainda não salvas. Começar um imóvel novo e perder essas alterações?")) return;
     novoImovel();
     $("f-titulo").focus();
     if (window.innerWidth < 1024) $("form-imovel").scrollIntoView({ behavior: "smooth" });
@@ -304,17 +344,18 @@
     $("f-id").value = base ? idUnico(base, existentes) : "";
     $("id-preview").textContent = $("f-id").value || "…";
   }
-  $("f-titulo").addEventListener("input", function () { gerarId(); atualizarPreview(); });
-  $("f-bairro").addEventListener("input", function () { gerarId(); atualizarPreview(); });
+  $("f-titulo").addEventListener("input", function () { editorSujo = true; gerarId(); atualizarPreview(); });
+  $("f-bairro").addEventListener("input", function () { editorSujo = true; gerarId(); atualizarPreview(); });
   $("f-id").addEventListener("input", function () {
+    editorSujo = true;
     idManual = true;
     $("id-preview").textContent = $("f-id").value || "…";
   });
-  ["f-categoria", "f-status", "f-preco", "f-cidade", "f-resumo"].forEach(function (id) {
-    $(id).addEventListener("input", atualizarPreview);
-    $(id).addEventListener("change", atualizarPreview);
+  ["f-categoria", "f-status", "f-preco", "f-cidade", "f-resumo", "f-descricao"].forEach(function (id) {
+    $(id).addEventListener("input", function () { editorSujo = true; atualizarPreview(); });
+    $(id).addEventListener("change", function () { editorSujo = true; atualizarPreview(); });
   });
-  $("f-destaque").addEventListener("change", atualizarPreview);
+  $("f-destaque").addEventListener("change", function () { editorSujo = true; atualizarPreview(); });
 
   /* ---------- fotos ---------- */
   function renderFotos() {
@@ -341,10 +382,12 @@
         if (b.dataset.acao === "dir") { var u = fotosEditor[i + 1]; fotosEditor[i + 1] = fotosEditor[i]; fotosEditor[i] = u; }
         if (b.dataset.acao === "remover") {
           var removida = fotosEditor.splice(i, 1)[0];
-          if (removida.path && !removida.nova && fotosRemovidas.indexOf(removida.path) === -1) {
-            fotosRemovidas.push(removida.path);
+          if (removida.storagePath && !removida.nova &&
+              fotosRemovidasEditor.indexOf(removida.storagePath) === -1) {
+            fotosRemovidasEditor.push(removida.storagePath);
           }
         }
+        editorSujo = true;
         renderFotos();
         atualizarPreview();
       });
@@ -362,8 +405,15 @@
         canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
         canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
         canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        var dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-        resolve({ src: dataUrl, base64: dataUrl.split(",")[1] });
+        var preview = canvas.toDataURL("image/jpeg", 0.82);
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) {
+            if (blob) resolve({ src: preview, blob: blob });
+            else reject(new Error("Não consegui preparar a foto “" + file.name + "”."));
+          }, "image/jpeg", 0.82);
+        } else {
+          resolve({ src: preview, blob: null });
+        }
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Não consegui ler a foto “" + file.name + "”. Use JPG ou PNG.")); };
       img.src = url;
@@ -380,7 +430,10 @@
     }
     $("upload-count").textContent = "Preparando fotos…";
     Promise.all(lista.map(comprimirFoto)).then(function (prontas) {
-      prontas.forEach(function (p) { fotosEditor.push({ src: p.src, path: null, base64: p.base64, nova: true }); });
+      prontas.forEach(function (p) {
+        fotosEditor.push({ src: p.src, storagePath: null, blob: p.blob, nova: true });
+      });
+      editorSujo = true;
       renderFotos();
       atualizarPreview();
     }).catch(function (err) {
@@ -401,7 +454,7 @@
   });
   zone.addEventListener("drop", function (e) { adicionarFotos(e.dataTransfer.files); });
 
-  /* ---------- prévia ---------- */
+  /* ---------- prévia / leitura do formulário ---------- */
   function lerFormulario() {
     var specs = {};
     $("spec-rows").querySelectorAll(".spec-row").forEach(function (row) {
@@ -421,7 +474,7 @@
       resumo: $("f-resumo").value.trim(),
       descricao: $("f-descricao").value.trim(),
       specs: specs,
-      fotos: fotosEditor.map(function (f) { return f.path || f.src; })
+      fotos: fotosEditor.map(function (f) { return f.src; })
     };
   }
   function atualizarPreview() {
@@ -444,22 +497,46 @@
       (im.status === "rascunho" ? '<p class="hint">Rascunho: este imóvel <strong>não aparece</strong> no site até você mudar a situação para Publicado.</p>' : "");
   }
 
-  /* ---------- salvar / duplicar / excluir (no painel) ---------- */
-  function temPendencias() {
-    return JSON.stringify(catalogo) !== catalogoBase ||
-      Object.keys(fotosPendentes).length > 0 || fotosRemovidas.length > 0;
+  /* ---------- salvar / duplicar / excluir / recarregar ---------- */
+  function proximaOrdem() {
+    if (!catalogo.length) return 1;
+    return Math.min.apply(null, catalogo.map(function (x) { return x.ordem || 0; })) - 1;
   }
-  function atualizarBarraPublicacao() {
-    var pendente = temPendencias();
-    $("publish-bar").className = "publish-bar" + (pendente ? " pendente" : "");
-    $("btn-publicar").disabled = !pendente;
-    $("btn-publicar").textContent = demo ? "Simular publicação" : "Publicar no site";
-    $("publish-status").textContent = pendente
-      ? "Há alterações salvas no painel, ainda não publicadas no site."
-      : "Nenhuma alteração pendente. O painel está igual ao site.";
+  function limparFotosOrfas(paths) {
+    /* Não apagar foto que outro imóvel ainda usa (ex.: cópia duplicada). */
+    var emUso = {};
+    catalogo.forEach(function (im) {
+      (im.fotos || []).forEach(function (f) {
+        var p = sb.storagePathFromUrl(f);
+        if (p) emUso[p] = true;
+      });
+    });
+    var orfas = (paths || []).filter(function (p) { return p && !emUso[p]; });
+    if (demo || !orfas.length) return Promise.resolve();
+    return sb.deleteFotos(orfas).catch(function () {
+      aviso("O imóvel foi salvo, mas não consegui apagar " + orfas.length +
+        " foto(s) antiga(s) do armazenamento. Elas não aparecem no site.", true);
+    });
+  }
+  function enviarFotosNovas(imovelId) {
+    var carimbo = Date.now().toString(36);
+    var fila = fotosEditor.map(function (f, i) { return { f: f, i: i }; })
+      .filter(function (x) { return x.f.nova; });
+    return fila.reduce(function (cadeia, x) {
+      return cadeia.then(function () {
+        var path = fotoPath(imovelId, x.i, carimbo);
+        return sb.uploadFoto(path, x.f.blob).then(function (urlPublica) {
+          x.f.src = urlPublica;
+          x.f.storagePath = path;
+          x.f.blob = null;
+          x.f.nova = false;
+        });
+      });
+    }, Promise.resolve());
   }
   $("form-imovel").addEventListener("submit", function (e) {
     e.preventDefault();
+    if (salvando) return;
     var im = lerFormulario();
     var outros = catalogo.filter(function (x) { return x.id !== editandoId; })
       .map(function (x) { return x.id; });
@@ -470,166 +547,119 @@
       return;
     }
     $("form-erros").textContent = "";
-    /* Fotos novas ganham caminho definitivo agora que o id está fechado. */
-    var carimbo = Date.now().toString(36);
-    im.fotos = fotosEditor.map(function (f, i) {
-      if (f.nova && f.base64) {
-        var path = "assets/fotos/" + im.id + "/" + carimbo + "-" + (i + 1) + ".jpg";
-        fotosPendentes[path] = f.base64;
-        f.path = path; f.nova = false; f.src = path;
-        return path;
+    var existente = catalogo.filter(function (x) { return x.id === editandoId; })[0];
+    im.ordem = existente && typeof existente.ordem === "number" ? existente.ordem : proximaOrdem();
+    var removidas = fotosRemovidasEditor.slice();
+    var btn = $("btn-salvar");
+    salvando = true;
+    btn.disabled = true;
+    btn.textContent = demo ? "Salvando (teste)…" : "Enviando fotos e salvando…";
+
+    var gravar = demo
+      ? Promise.resolve(im)
+      : enviarFotosNovas(im.id).then(function () {
+          im.fotos = fotosEditor.map(function (f) { return f.src; });
+          return sb.upsertImovel(im);
+        }).then(function () { return im; });
+
+    gravar.then(function (salvo) {
+      if (editandoId) {
+        var idx = catalogo.findIndex(function (x) { return x.id === editandoId; });
+        catalogo[idx] = salvo;
+      } else {
+        catalogo.unshift(salvo);
       }
-      return f.path || f.src;
+      return limparFotosOrfas(removidas).then(function () { return salvo; });
+    }).then(function (salvo) {
+      preencherEditor(JSON.parse(JSON.stringify(salvo)), false);
+      aviso(demo
+        ? "<strong>Modo de teste:</strong> “" + esc(salvo.titulo) + "” foi salvo só aqui na tela. Nada foi gravado no banco de dados."
+        : "“<strong>" + esc(salvo.titulo) + "</strong>” salvo" +
+          (salvo.status === "rascunho" ? " como rascunho (escondido do site)." :
+            ' e já está no site. <a href="../imovel.html?id=' + encodeURIComponent(salvo.id) +
+            '" target="_blank" rel="noopener">Ver o imóvel</a>.'));
+    }).catch(function (err) {
+      aviso("<strong>Não consegui salvar.</strong> " + esc(err.message) +
+        " Suas alterações continuam no formulário — confira e toque em Salvar de novo.", true);
+    }).finally(function () {
+      salvando = false;
+      btn.disabled = false;
+      btn.textContent = "Salvar imóvel";
     });
-    if (editandoId) {
-      var idx = catalogo.findIndex(function (x) { return x.id === editandoId; });
-      catalogo[idx] = im;
-    } else {
-      catalogo.unshift(im);
-    }
-    preencherEditor(JSON.parse(JSON.stringify(im)), false);
-    atualizarBarraPublicacao();
-    aviso("“<strong>" + esc(im.titulo) + "</strong>” salvo no painel. Toque em <strong>Publicar no site</strong> para valer para todo mundo.");
   });
   $("btn-duplicar").addEventListener("click", function () {
     var im = catalogo.filter(function (x) { return x.id === editandoId; })[0];
-    if (!im) return;
+    if (!im || salvando) return;
+    if (editorSujo && !confirm("Há alterações não salvas neste imóvel. Duplicar a versão já salva mesmo assim?")) return;
     var copia = JSON.parse(JSON.stringify(im));
     copia.id = idUnico(im.id + "-copia", catalogo.map(function (x) { return x.id; }));
     copia.titulo = im.titulo + " (cópia)";
     copia.status = "rascunho";
     copia.destaque = false;
-    catalogo.unshift(copia);
-    preencherEditor(JSON.parse(JSON.stringify(copia)), false);
-    atualizarBarraPublicacao();
-    aviso("Cópia criada como <strong>rascunho</strong>. Ajuste título, preço e fotos, salve e publique quando estiver pronta.");
+    copia.ordem = proximaOrdem();
+    var gravar = demo ? Promise.resolve(copia)
+      : sb.upsertImovel(copia).then(function () { return copia; });
+    gravar.then(function (salva) {
+      catalogo.unshift(salva);
+      preencherEditor(JSON.parse(JSON.stringify(salva)), false);
+      aviso("Cópia criada como <strong>rascunho</strong>. Ajuste título, preço e fotos e salve quando estiver pronta.");
+    }).catch(function (err) {
+      aviso("<strong>Não consegui duplicar.</strong> " + esc(err.message), true);
+    });
   });
   $("btn-excluir").addEventListener("click", function () {
     var im = catalogo.filter(function (x) { return x.id === editandoId; })[0];
-    if (!im) return;
-    if (!confirm("Excluir “" + im.titulo + "” do catálogo?\n\nEle some do site na próxima publicação. Essa ação não tem desfazer depois de publicada.")) return;
-    catalogo = catalogo.filter(function (x) { return x.id !== im.id; });
-    (im.fotos || []).forEach(function (src) {
-      if (/^assets\/fotos\//.test(src) && fotosRemovidas.indexOf(src) === -1) fotosRemovidas.push(src);
-      delete fotosPendentes[src];
+    if (!im || salvando) return;
+    if (!confirm("Excluir “" + im.titulo + "” do catálogo?\n\nEle some do site na hora. Essa ação não tem desfazer.")) return;
+    var paths = (im.fotos || []).map(function (f) { return sb.storagePathFromUrl(f); }).filter(Boolean);
+    var apagar = demo ? Promise.resolve() : sb.deleteImovel(im.id);
+    apagar.then(function () {
+      catalogo = catalogo.filter(function (x) { return x.id !== im.id; });
+      return limparFotosOrfas(paths);
+    }).then(function () {
+      novoImovel();
+      aviso("“<strong>" + esc(im.titulo) + "</strong>” excluído" + (demo ? " (só no modo de teste)." : " e já saiu do site."));
+    }).catch(function (err) {
+      aviso("<strong>Não consegui excluir.</strong> " + esc(err.message), true);
     });
-    novoImovel();
-    atualizarBarraPublicacao();
-    aviso("“<strong>" + esc(im.titulo) + "</strong>” excluído do painel. Publique para valer no site.");
   });
   $("btn-recarregar").addEventListener("click", function () {
-    if (temPendencias() && !confirm("Recarregar descarta as alterações não publicadas. Continuar?")) return;
+    if (editorSujo && !confirm("Recarregar descarta as alterações não salvas do formulário. Continuar?")) return;
     carregarCatalogo().then(function (dados) {
       catalogo = Array.isArray(dados) ? dados : [];
-      catalogoBase = JSON.stringify(catalogo);
-      fotosPendentes = {}; fotosRemovidas = [];
       renderLista();
       novoImovel();
-      atualizarBarraPublicacao();
-      aviso("Catálogo recarregado do site: <strong>" + catalogo.length + " imóveis</strong>.");
+      aviso("Catálogo recarregado: <strong>" + catalogo.length + " imóveis</strong>.");
     }).catch(function (err) { aviso(esc(err.message), true); });
-  });
-
-  /* ---------- publicar (commit atômico via Git Trees API) ---------- */
-  function publicar() {
-    /* Não excluir foto que outro imóvel ainda usa. */
-    var emUso = {};
-    catalogo.forEach(function (im) { (im.fotos || []).forEach(function (f) { emUso[f] = true; }); });
-    var exclusoes = fotosRemovidas.filter(function (p) { return !emUso[p]; });
-    var jsonTexto = JSON.stringify(catalogo, null, 2) + "\n";
-
-    if (demo) {
-      var entradas = buildTreeEntries("sha-simulado-json",
-        Object.keys(fotosPendentes).map(function (p) { return { path: p, sha: "sha-simulado" }; }),
-        exclusoes);
-      return Promise.resolve({ demo: true, entradas: entradas });
-    }
-
-    var headSha;
-    return gh("/git/ref/heads/" + BRANCH)
-      .then(function (ref) {
-        headSha = ref.object.sha;
-        return gh("/git/commits/" + headSha);
-      })
-      .then(function (commit) {
-        var baseTree = commit.tree.sha;
-        var paths = Object.keys(fotosPendentes);
-        var blobs = paths.map(function (path) {
-          return gh("/git/blobs", { method: "POST", body: { content: fotosPendentes[path], encoding: "base64" } })
-            .then(function (b) { return { path: path, sha: b.sha }; });
-        });
-        blobs.push(gh("/git/blobs", { method: "POST", body: { content: jsonTexto, encoding: "utf-8" } })
-          .then(function (b) { return { path: "assets/imoveis.json", sha: b.sha }; }));
-        return Promise.all(blobs).then(function (resultados) {
-          var jsonBlob = resultados[resultados.length - 1];
-          var fotoBlobs = resultados.slice(0, -1);
-          return gh("/git/trees", {
-            method: "POST",
-            body: { base_tree: baseTree, tree: buildTreeEntries(jsonBlob.sha, fotoBlobs, exclusoes) }
-          });
-        });
-      })
-      .then(function (tree) {
-        return gh("/git/commits", {
-          method: "POST",
-          body: { message: "Atualiza imóveis pelo painel administrativo", tree: tree.sha, parents: [headSha] }
-        });
-      })
-      .then(function (commit) {
-        return gh("/git/refs/heads/" + BRANCH, {
-          method: "PATCH",
-          body: { sha: commit.sha, force: false }
-        }).then(function () { return commit; });
-      });
-  }
-  $("btn-publicar").addEventListener("click", function () {
-    var nFotos = Object.keys(fotosPendentes).length;
-    var resumo = "Publicar as alterações no site agora?\n\n" +
-      "• " + catalogo.length + " imóveis no catálogo\n" +
-      (nFotos ? "• " + nFotos + " foto(s) nova(s) serão enviadas\n" : "") +
-      "O site pode levar alguns minutos para atualizar.";
-    if (!confirm(resumo)) return;
-    var btn = $("btn-publicar");
-    btn.disabled = true;
-    btn.textContent = "Publicando…";
-    publicar().then(function (resultado) {
-      catalogoBase = JSON.stringify(catalogo);
-      fotosPendentes = {}; fotosRemovidas = [];
-      atualizarBarraPublicacao();
-      if (resultado && resultado.demo) {
-        aviso("<strong>Modo de teste:</strong> a publicação foi simulada (" + resultado.entradas.length +
-          " arquivos no commit) e nada foi enviado ao GitHub. Entre com o token para publicar de verdade.");
-      } else {
-        aviso("<strong>Publicado!</strong> O GitHub Pages pode levar alguns minutos para atualizar. " +
-          '<a href="imoveis.html" target="_blank" rel="noopener">Ver o catálogo no site</a>.');
-      }
-    }).catch(function (err) {
-      atualizarBarraPublicacao();
-      aviso("<strong>Não consegui publicar.</strong> " + esc(err.message) + " Suas alterações continuam salvas aqui no painel.", true);
-    });
   });
 
   /* ---------- início ---------- */
   renderChips();
-  if (demo) {
-    carregarCatalogo().then(function (dados) {
-      catalogo = Array.isArray(dados) ? dados : [];
-      catalogoBase = JSON.stringify(catalogo);
-      mostrarApp();
-      renderLista();
-      novoImovel();
-      atualizarBarraPublicacao();
-      aviso("<strong>Modo de teste</strong> (demo=1): você pode mexer em tudo, mas nada é enviado ao GitHub.");
-    }).catch(function () {
+  var hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (hash.get("type") === "recovery" && hash.get("access_token")) {
+    recoveryToken = hash.get("access_token");
+    $("view-login").hidden = false;
+    $("form-login").hidden = true;
+    $("form-recuperar").hidden = true;
+    $("form-nova-senha").hidden = false;
+    $("nova-senha").focus();
+  } else if (demo) {
+    abrirPainel(null).catch(function () {
       aviso("Não consegui carregar o catálogo de teste.", true);
     });
+  } else if (!sb || !sb.isConfigured()) {
+    $("setup-aviso").hidden = false;
+    ["email", "senha", "btn-entrar", "btn-esqueci"].forEach(function (id) { $(id).disabled = true; });
   } else {
-    var salvo = sessionStorage.getItem(TOKEN_KEY);
-    if (salvo) {
-      entrar(salvo).catch(function () {
-        sessionStorage.removeItem(TOKEN_KEY);
-        token = null;
+    sb.ensureSession().then(function (sessao) {
+      if (!sessao) return;
+      return sb.checkAdmin(sessao.user.id).then(function (ehAdmin) {
+        if (!ehAdmin) return sb.logout();
+        return abrirPainel(sessao.user.email);
       });
-    }
+    }).catch(function () {
+      mostrarLogin();
+      $("login-erro").textContent = "Sua sessão anterior expirou. Entre de novo.";
+    });
   }
 })();

@@ -188,3 +188,12 @@ footer a:hover{color:#fff;text-decoration:underline}
 .badge-sold{position:absolute;top:14px;left:14px;background:var(--red);color:#fff;font-weight:700;
   font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:7px 12px}
 .badge-sold-detail{top:18px;left:18px;font-size:15px;padding:9px 16px}
+
+/* Filtro por cidade (catálogo) */
+.filters-cidade{border-bottom:0;margin-bottom:0;align-items:baseline}
+.filters-cidade .filters-label{font-size:13px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-soft);padding:12px 0}
+.filters-cidade button{font-size:15px}
+.filters button .count{color:var(--ink-soft);font-weight:500;font-size:.85em}
+.filters button[aria-pressed="true"] .count{color:var(--red)}
+#cidades-home{margin-bottom:44px}

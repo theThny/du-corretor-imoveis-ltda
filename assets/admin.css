@@ -133,3 +133,15 @@ legend{font-weight:700;padding:0 8px}
 .form-erros{color:var(--red);font-weight:600;white-space:pre-line;margin-bottom:14px}
 .form-erros:empty{display:none}
 .editor-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+
+/* Login e-mail/senha (Supabase) */
+.setup-aviso{background:#FFF4E5;border:1px solid #E8C48A;border-left:4px solid #D98E00;
+  padding:14px 16px;margin:14px 0;color:var(--ink);font-size:15px}
+.login-links{margin-top:14px;text-align:center}
+.link-btn{background:none;border:0;padding:4px;font-family:var(--sans);font-size:15px;
+  font-weight:600;color:var(--blue);cursor:pointer;text-decoration:underline}
+.link-btn:hover{color:var(--red)}
+.link-btn:disabled{opacity:.45;cursor:not-allowed}
+#recuperar-msg{color:var(--ink-soft);font-weight:600;min-height:1.2em}
+#nova-senha-msg{color:var(--red);font-weight:600;min-height:1.2em}
+.sessao-info{color:var(--ink-soft);font-size:14px;font-weight:600;align-self:center}
