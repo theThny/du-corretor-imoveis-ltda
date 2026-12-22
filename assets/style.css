@@ -393,3 +393,267 @@ footer a.btn-admin-footer .ic-svg{width:17px;height:17px}
   .bairro-row .bairro-ic .ic-svg{width:22px;height:22px}
   .spec-list .spec-rotulo .ic-svg{width:21px;height:21px}
 }
+
+/* ============================================================
+   REDESIGN TOTAL 2026 — referências RealestateRoyal / Apex Arc /
+   Compatto / DAIBON. Cores, logotipo e informações mantidos:
+   vermelho #C1272D · azul #1E7FB8 · teal #35A3B4 · navy #12355B.
+   Menu em pílula flutuante, hero em card navy, números grandes,
+   cards de foto, bento de bairros, seção escura de destaques.
+   ============================================================ */
+:root{--max:1280px;--paper-2:#F1EADD;--r-xl:40px;--r-lg:28px;--r-md:20px;
+  --shadow:0 24px 60px -28px rgba(18,53,91,.35)}
+@media(min-width:1600px){:root{--max:1400px}}
+section{padding:72px 0}
+@media(min-width:900px){section{padding:110px 0}}
+h1{font-size:clamp(44px,8.5vw,96px)}
+h2{font-size:clamp(36px,5.6vw,64px)}
+h1 em,h2 em{font-style:italic;font-weight:500;color:var(--red)}
+.rodeio em{color:inherit}
+.sec-head{margin-bottom:48px}
+.sec-head .label{margin-bottom:18px}
+
+/* Menu flutuante em pílula */
+.topbar{border-bottom:0;padding:14px 14px 6px;
+  background:linear-gradient(var(--paper) 78%,transparent)}
+.topbar-in{background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:8px 12px 8px 26px;box-shadow:0 14px 40px -22px rgba(18,53,91,.45)}
+.logo img{height:50px}
+.nav{gap:6px;font-size:15.5px}
+.nav a{padding:9px 14px;border:0;border-radius:999px;transition:background .2s,color .2s}
+.nav a:hover{background:var(--paper-2);border:0}
+.nav a[aria-current="page"]{background:var(--ink);color:#fff;border:0}
+.nav a[aria-current="page"] .ic{color:#F0B7BA}
+.btn{border-radius:999px;padding:15px 28px;min-height:52px;transition:background .2s,color .2s,transform .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn-outline{background:#fff}
+.btn-top{padding:12px 24px;min-height:48px}
+.menu-btn{background:var(--ink);width:48px;height:48px;border-radius:50%;
+  display:grid;place-content:center;padding:0}
+.menu-btn span{width:20px;background:#fff;margin:2.5px 0;border-radius:2px}
+.mobile-nav{max-width:var(--max);margin:10px auto 0;background:#fff;
+  border:1px solid var(--line);border-radius:var(--r-lg);padding:10px 22px 16px;box-shadow:var(--shadow)}
+.mobile-nav a{padding:15px 2px}
+@media(min-width:1024px){.nav{display:flex}.btn-top{display:inline-flex}
+  .menu-btn{display:none}.mobile-nav{display:none!important}}
+@media(max-width:1023px){.nav{display:none}.btn-top{display:none}.menu-btn{display:grid}}
+
+/* Hero em card navy grande */
+.hero{padding:18px 0 0}
+.hero>.wrap{background:var(--ink);color:#fff;border-radius:var(--r-xl);
+  padding:clamp(34px,5vw,72px);box-shadow:var(--shadow);position:relative;overflow:hidden}
+.hero>.wrap::after{content:"";position:absolute;right:-120px;top:-120px;width:340px;height:340px;
+  border:2px solid rgba(53,163,180,.35);border-radius:50%;pointer-events:none}
+.hero-grid{position:relative;z-index:1;gap:44px}
+@media(min-width:1024px){.hero-grid{grid-template-columns:1.02fr .98fr;gap:64px}}
+.hero .peaks{width:190px;margin-bottom:26px}
+.hero .label{color:#8FD0DC}
+.hero .label::before{background:var(--teal)}
+.hero h1{color:#fff;margin:22px 0 26px}
+.hero .lede{color:#D8E2EF;margin-bottom:38px}
+.hero-cta .link-arrow{color:#fff;border-color:var(--teal)}
+.hero-cta .link-arrow:hover{color:#8FD0DC}
+.hero-points{margin-top:48px;border-top-color:rgba(255,255,255,.22)}
+.hero-points div{padding:22px 18px 2px 0}
+.hero-points div+div{border-left-color:rgba(255,255,255,.22);padding-left:20px}
+.hero-points .ic{color:#8FD0DC}
+.hero-points strong{color:#fff;font-size:15.5px}
+.hero-points span{color:#B9CBDE}
+.hero-photo img{height:clamp(320px,58vw,620px);border-radius:var(--r-lg)}
+.hero .caption{border:0;color:#B9CBDE;padding:16px 4px 0}
+.hero .caption b{color:#fff}
+
+/* Faixa de vantagens */
+.trustbar{margin-top:18px;background:transparent}
+.trustbar-in{background:#0C2745;border-radius:var(--r-lg);
+  padding-top:28px;padding-bottom:28px}
+
+/* Números reais grandes */
+.numeros{padding:64px 0 8px}
+.numeros-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 20px}
+@media(min-width:900px){.numeros-grid{grid-template-columns:repeat(4,1fr)}}
+.numeros-grid strong{display:block;font-family:var(--serif);font-weight:560;
+  font-size:clamp(52px,7vw,84px);line-height:1;color:var(--ink)}
+.numeros-grid div:nth-child(2) strong{color:var(--red)}
+.numeros-grid div:nth-child(3) strong{color:var(--blue)}
+.numeros-grid div:nth-child(4) strong{color:var(--teal)}
+.numeros-grid span{display:block;margin-top:10px;color:var(--ink-soft);font-size:15px;max-width:16em}
+
+/* Cards de categoria com foto */
+.cats-grid{display:grid;gap:18px}
+@media(min-width:700px){.cats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1100px){.cats-grid{grid-template-columns:repeat(4,1fr)}
+  .cat-card:nth-child(2),.cat-card:nth-child(4){margin-top:44px}}
+.cat-card{position:relative;display:block;border-radius:var(--r-lg);overflow:hidden;
+  text-decoration:none;color:#fff;min-height:380px;box-shadow:var(--shadow)}
+.cat-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.cat-card:hover img{transform:scale(1.05)}
+.cat-card::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(12,39,69,.05) 40%,rgba(12,39,69,.88))}
+.cat-num{position:absolute;top:20px;left:22px;z-index:2;font-family:var(--serif);font-size:20px;
+  background:rgba(255,255,255,.92);color:var(--red);width:46px;height:46px;
+  border-radius:50%;display:grid;place-content:center}
+.cat-txt{position:absolute;left:24px;right:24px;bottom:24px;z-index:2}
+.cat-txt strong{display:block;font-family:var(--serif);font-weight:560;font-size:32px;line-height:1.05}
+.cat-txt span{display:block;margin-top:8px;color:#D8E2EF;font-size:15px}
+
+/* Seção escura de destaques + cards de imóvel */
+.sec-dark{background:#0C2745;color:#fff;border-radius:var(--r-xl);margin:0 14px}
+@media(min-width:900px){.sec-dark{margin:0 24px}}
+.sec-dark .label{color:#F0B7BA}
+.sec-dark h2 em{color:#F0B7BA}
+.sec-dark .sec-head p{color:#B9CBDE}
+.sec-dark .btn-outline{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.sec-dark .btn-outline:hover{border-color:#fff;color:#fff}
+.sec-dark .empty{color:#B9CBDE}
+#destaques,#catalogo{display:grid;gap:24px}
+@media(min-width:760px){#destaques,#catalogo{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1180px){#catalogo{grid-template-columns:repeat(3,1fr)}
+  #destaques .listing:first-child{grid-column:span 2}
+  #destaques .listing:first-child .listing-photo img{height:420px}}
+.listing{position:relative;background:#fff;color:var(--ink);border:1px solid var(--line);
+  border-radius:var(--r-lg);overflow:hidden;display:flex;flex-direction:column;
+  padding:0;gap:0;box-shadow:0 18px 44px -26px rgba(18,53,91,.4)}
+.listing:last-child{border-bottom:1px solid var(--line)}
+.listing .num{position:absolute;top:18px;left:18px;z-index:3;font-size:17px;
+  background:rgba(255,255,255,.94);color:var(--red);min-width:46px;height:46px;
+  padding:0 10px;border-radius:999px;display:grid;place-content:center}
+.listing-photo img{width:100%;height:280px;object-fit:cover}
+.listing>div:nth-of-type(2){padding:26px 26px 6px}
+.listing h3{font-size:29px}
+.listing .where{margin:9px 0 16px}
+.listing .price-col{margin-top:auto;padding:20px 26px 26px;display:flex;
+  align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border:0;text-align:left}
+.price{font-size:34px;color:var(--red);line-height:1;margin-top:0}
+.badge-sold{top:18px;right:18px;left:auto;border-radius:999px;padding:8px 14px;z-index:3}
+.badge-sold-detail{left:22px;right:auto;top:22px}
+
+/* Filtros em pílulas */
+.page-head{padding-top:56px}
+.filters{gap:10px;border:0;margin-bottom:14px}
+.filters button{background:#fff;border:1px solid var(--line);border-radius:999px;
+  padding:12px 20px;min-height:48px;transition:background .2s,color .2s}
+.filters button:hover{border-color:var(--blue);color:var(--ink)}
+.filters button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.filters button[aria-pressed="true"] .count{color:#F0B7BA}
+#catalogo{margin-top:34px}
+
+/* Bairros em bento */
+.sec-bairros{background:var(--paper-2);border-radius:var(--r-xl);margin:0 14px}
+@media(min-width:900px){.sec-bairros{margin:0 24px}}
+#cidades-home-lista{display:grid;gap:12px}
+@media(min-width:760px){#cidades-home-lista{grid-template-columns:repeat(3,1fr)}}
+#cidades-home-lista .bairro-row{background:#fff;color:var(--ink);
+  border-radius:var(--r-md);padding:20px 22px;min-height:0}
+#cidades-home-lista .bairro-row .name{font-size:24px;color:var(--ink)}
+#cidades-home-lista .bairro-row .desc{color:var(--ink-soft)}
+.bairros-grid{display:grid;gap:18px}
+@media(min-width:760px){.bairros-grid{grid-template-columns:repeat(2,1fr)}
+  .bairros-grid .bairro-row:nth-child(1){grid-column:span 2}
+  .bairros-grid-2 .bairro-row:nth-child(1){grid-column:auto}}
+.bairros-grid .bairro-row,.bairros-grid-2 .bairro-row{position:relative;display:flex;
+  flex-direction:column;align-items:flex-start;gap:10px;padding:30px;border:0;
+  border-radius:var(--r-lg);color:#fff;background:var(--ink);min-height:210px;
+  overflow:hidden;transition:transform .25s}
+.bairros-grid .bairro-row:hover{transform:translateY(-3px)}
+.bairros-grid .bairro-row:nth-child(2){background:var(--blue)}
+.bairros-grid .bairro-row:nth-child(3){background:var(--teal)}
+.bairros-grid .bairro-row:nth-child(4){background:var(--red)}
+.bairros-grid .bairro-row .num{color:#fff;font-size:14px;letter-spacing:.14em;opacity:.85}
+.bairros-grid .bairro-row .bairro-ic{color:#fff}
+.bairros-grid .bairro-row .bairro-ic .ic-svg{width:30px;height:30px}
+.bairros-grid .bairro-row .name{font-size:clamp(28px,3.6vw,40px);line-height:1.05;margin-top:auto;color:#fff}
+.bairros-grid .bairro-row:hover .name{color:#fff}
+.bairros-grid .bairro-row .desc{display:block;color:rgba(255,255,255,.85);
+  font-size:15px;margin:0;text-align:left}
+.bairros-grid .bairro-row .arrow{position:absolute;top:26px;right:28px;font-size:24px;margin:0}
+
+/* Sobre / contato */
+.split-photo{height:clamp(340px,55vw,560px);border-radius:var(--r-xl)}
+.stats{gap:16px;border:0;margin-top:40px}
+@media(min-width:640px){.stats{grid-template-columns:repeat(3,1fr)}}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:26px 24px}
+.stats div+div{border-left:1px solid var(--line);padding-left:24px}
+.stats div:nth-child(2){background:var(--ink);color:#fff;border-color:var(--ink)}
+.stats div:nth-child(2) span{color:#B9CBDE}
+.stats div:nth-child(2) .ic{color:#F0B7BA}
+.stats strong{font-size:16.5px}
+.form-box{border-radius:var(--r-xl);border-top:1px solid var(--line);
+  padding:clamp(28px,4vw,48px);box-shadow:var(--shadow)}
+.field input,.field select,.field textarea{border-radius:16px;padding:16px 18px}
+.contact-list{display:grid;gap:14px}
+.contact-list li{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:24px 28px;transition:border-color .2s,transform .2s}
+.contact-list li:last-child{border-bottom:1px solid var(--line)}
+.contact-list li:hover{border-color:var(--red);transform:translateY(-2px)}
+
+/* Detalhe */
+.breadcrumb{padding-top:34px}
+.detail-grid{padding:30px 0 90px;align-items:start}
+@media(min-width:1024px){.detail-grid{grid-template-columns:1.2fr .8fr;gap:56px}}
+.gallery-main{height:clamp(300px,55vw,600px);border-radius:var(--r-xl)}
+.thumbs{grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+.thumbs button{border-radius:16px;overflow:hidden}
+.thumbs img{height:92px}
+.thumbs button[aria-current="true"]{outline:3px solid var(--red);outline-offset:2px}
+.thumbs button[aria-current="true"] img{outline:0}
+.detail-info{background:#fff;border:1px solid var(--line);border-radius:var(--r-xl);
+  padding:clamp(28px,3.6vw,44px);box-shadow:var(--shadow)}
+@media(min-width:1024px){.detail-info{position:sticky;top:118px}}
+.detail-info h1{font-size:clamp(36px,4.6vw,56px)}
+.detail-price{color:var(--red);font-size:46px}
+
+/* CTA vermelha em card + rodapé arredondado */
+.cta-band{background:transparent;padding:0 14px 90px}
+@media(min-width:900px){.cta-band{padding:0 24px 110px}}
+.cta-band .wrap{background:var(--red);color:#fff;border-radius:var(--r-xl);
+  padding:clamp(44px,6vw,84px)}
+.cta-band .label{color:#FFD9DB!important}
+.cta-band .label::before{background:#fff}
+.cta-band h2{margin:20px 0 18px}
+.cta-band h2 em{color:#fff}
+.cta-band p{color:#F6D7D8}
+.cta-band .btn-red{background:#fff;border-color:#fff;color:var(--red)}
+.cta-band .btn-red:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+footer{border-radius:var(--r-xl) var(--r-xl) 0 0;padding:72px 0 120px}
+@media(min-width:900px){footer{padding-bottom:52px}}
+.whats-sticky{border:0;border-radius:999px;box-shadow:var(--shadow)}
+
+/* Celular do redesign */
+@media(max-width:760px){
+  section{padding:56px 0}
+  h1{font-size:clamp(38px,11.5vw,52px)}
+  h2{font-size:clamp(32px,9vw,40px)}
+  .sec-head{margin-bottom:34px}
+  .topbar{padding:10px 10px 4px}
+  .topbar-in{padding:6px 8px 6px 18px}
+  .logo img{height:44px}
+  .hero{padding-top:12px}
+  .hero>.wrap{border-radius:30px;padding:34px 24px}
+  .hero .peaks{width:150px}
+  .hero-points{grid-template-columns:1fr;margin-top:36px}
+  .hero-points div{padding:16px 0 2px}
+  .hero-points div+div{border-left:0;border-top:1px solid rgba(255,255,255,.22);padding-left:0}
+  .hero-photo img{height:clamp(260px,72vw,420px);border-radius:22px}
+  .numeros{padding-top:48px}
+  .cat-card{min-height:300px}
+  .sec-dark,.sec-bairros{margin:0 8px;border-radius:30px}
+  .listing-photo img{height:clamp(210px,58vw,280px)}
+  .listing h3{font-size:26px}
+  .price{font-size:30px}
+  .bairros-grid .bairro-row{min-height:180px;padding:24px}
+  .stats{grid-template-columns:1fr}
+  .stats div+div{border-top:1px solid var(--line)}
+  .contact-list li{padding:20px 22px}
+  .detail-grid{padding:26px 0 64px}
+  .detail-price{font-size:38px}
+  .thumbs img{height:70px}
+  .cta-band{padding:0 8px 64px}
+  .cta-band .wrap{border-radius:30px}
+  footer{padding:56px 0 112px;border-radius:30px 30px 0 0}
+}
+@media(max-width:380px){.logo img{height:40px}
+  .filters button{padding:11px 16px;font-size:15px}
+  .numeros-grid strong{font-size:46px}}
+@media(prefers-reduced-motion:reduce){.cat-card img,.bairros-grid .bairro-row,.btn{transition:none}}
