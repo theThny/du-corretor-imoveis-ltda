@@ -24,7 +24,7 @@
 .btn-red-solid:hover{background:#A31F25;color:#fff}
 .btn-navy-solid{background:var(--ink);color:#fff}
 .btn-navy-solid:hover{background:#0C2745;color:#fff}
-.btn-ghost-light{border-color:#5A7A9E;color:#fff}
+.btn-ghost-light{border-color:#8FA9C4;color:#fff}
 .btn-ghost-light:hover{border-color:#fff;color:#fff}
 .btn-danger{border-color:var(--red);color:var(--red)}
 .btn-danger:hover{background:var(--red);color:#fff}
@@ -44,9 +44,9 @@
 .login-submit{width:100%;justify-content:center}
 #login-erro{color:var(--red);font-weight:600;min-height:1.2em}
 .token-help{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-.token-help summary{cursor:pointer;font-weight:700;color:var(--blue)}
+.token-help summary{cursor:pointer;font-weight:700;color:var(--blue-text)}
 .token-help ol{margin:14px 0 4px 20px;color:var(--ink-soft);display:grid;gap:10px;font-size:15px}
-.token-help a{color:var(--blue);font-weight:600;word-break:break-all}
+.token-help a{color:var(--blue-text);font-weight:600;word-break:break-all}
 
 /* Barra de publicação */
 .publish-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
@@ -63,7 +63,7 @@
 .list-head h2{font-size:30px}
 .list-count{font-family:var(--sans);font-size:14px;color:var(--ink-soft);font-weight:600}
 .list-tools{display:grid;gap:10px;margin-bottom:14px}
-.list-tools input,.list-tools select{width:100%;padding:12px;border:1px solid #C9BFA9;background:#fff;
+.list-tools input,.list-tools select{width:100%;padding:12px;border:1px solid #7D6F4E;background:#fff;
   font-family:var(--sans);font-size:16px;color:var(--ink);border-radius:0}
 .lista{border-top:1px solid var(--line)}
 .item-row{display:grid;grid-template-columns:72px 1fr;gap:14px;width:100%;text-align:left;background:none;border:0;
@@ -76,9 +76,9 @@
 .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
   padding:2px 8px;margin-top:6px;border:1px solid var(--line);color:var(--ink-soft)}
 .tag-publicado{border-color:var(--teal);color:#1F7A86}
-.tag-rascunho{border-color:#C9BFA9;color:#8A7B55}
+.tag-rascunho{border-color:#6E5F3D;color:#6E5F3D}
 .tag-vendido{background:var(--red);border-color:var(--red);color:#fff}
-.tag-destaque{border-color:var(--blue);color:var(--blue)}
+.tag-destaque{border-color:var(--blue-text);color:var(--blue-text)}
 .lista .empty{padding:28px 6px}
 
 /* Editor */
@@ -99,16 +99,16 @@ legend{font-weight:700;padding:0 8px}
 .hint{color:var(--ink-soft);font-size:14.5px;margin-bottom:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .chips button{font-family:var(--sans);font-size:13.5px;font-weight:600;padding:7px 12px;cursor:pointer;
-  background:var(--paper);border:1px solid #C9BFA9;color:var(--ink)}
-.chips button:hover{border-color:var(--blue);color:var(--blue)}
+  background:var(--paper);border:1px solid #7D6F4E;color:var(--ink)}
+.chips button:hover{border-color:var(--blue-text);color:var(--blue-text)}
 .spec-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:10px}
-.spec-row input{width:100%;padding:11px;border:1px solid #C9BFA9;background:var(--paper);
+.spec-row input{width:100%;padding:11px;border:1px solid #7D6F4E;background:var(--paper);
   font-family:var(--sans);font-size:15px;color:var(--ink);border-radius:0;min-width:0}
 .spec-row button{border:1px solid var(--line);background:none;cursor:pointer;padding:0 13px;font-size:16px;color:var(--ink-soft)}
 .spec-row button:hover{color:var(--red);border-color:var(--red)}
 
 /* Fotos */
-.upload-zone{display:block;border:2px dashed #C9BFA9;background:var(--paper);padding:26px 18px;text-align:center;cursor:pointer;margin-bottom:16px}
+.upload-zone{display:block;border:2px dashed #7D6F4E;background:var(--paper);padding:26px 18px;text-align:center;cursor:pointer;margin-bottom:16px}
 .upload-zone:hover,.upload-zone.drag{border-color:var(--blue)}
 .upload-zone strong{display:block;font-family:var(--serif);font-size:21px;font-weight:560;margin-bottom:4px}
 .upload-zone span{color:var(--ink-soft);font-size:14.5px}
@@ -118,12 +118,12 @@ legend{font-weight:700;padding:0 8px}
 .photo-cell img{width:100%;height:110px;object-fit:cover}
 .photo-cell .capa-tag{position:absolute;top:8px;left:8px;background:var(--red);color:#fff;font-size:11px;
   font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px}
-.photo-cell .nova-tag{position:absolute;top:8px;right:8px;background:var(--blue);color:#fff;font-size:11px;
+.photo-cell .nova-tag{position:absolute;top:8px;right:8px;background:var(--blue-text);color:#fff;font-size:11px;
   font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px}
 .photo-actions{display:flex;flex-wrap:wrap;gap:4px;padding:8px}
 .photo-actions button{flex:1 1 auto;font-family:var(--sans);font-size:12.5px;font-weight:600;padding:7px 4px;
   border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);white-space:nowrap}
-.photo-actions button:hover{border-color:var(--blue);color:var(--blue)}
+.photo-actions button:hover{border-color:var(--blue-text);color:var(--blue-text)}
 .photo-actions button:disabled{opacity:.4;cursor:not-allowed}
 .photo-actions .del:hover{border-color:var(--red);color:var(--red)}
 
@@ -141,7 +141,7 @@ legend{font-weight:700;padding:0 8px}
   padding:14px 16px;margin:14px 0;color:var(--ink);font-size:15px}
 .login-links{margin-top:14px;text-align:center}
 .link-btn{background:none;border:0;padding:4px;font-family:var(--sans);font-size:15px;
-  font-weight:600;color:var(--blue);cursor:pointer;text-decoration:underline}
+  font-weight:600;color:var(--blue-text);cursor:pointer;text-decoration:underline}
 .link-btn:hover{color:var(--red)}
 .link-btn:disabled{opacity:.45;cursor:not-allowed}
 #recuperar-msg{color:var(--ink-soft);font-weight:600;min-height:1.2em}
@@ -221,4 +221,6 @@ legend{font-weight:700;padding:0 8px}
 .btn-olho[aria-pressed="true"] .olho-aberto{display:none}
 .btn-olho[aria-pressed="true"] .olho-fechado{display:block}
 .btn-olho:hover{color:var(--ink)}
-.btn-olho:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.btn-olho:focus-visible{outline:3px solid var(--blue-text);outline-offset:1px;box-shadow:0 0 0 5px #fff}
+
+.list-tools ::placeholder,.editor ::placeholder{color:#54687F;opacity:1}
