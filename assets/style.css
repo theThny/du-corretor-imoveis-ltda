@@ -320,3 +320,76 @@ footer a.btn-admin-footer{align-self:center;display:inline-flex;align-items:cent
 footer a.btn-admin-footer:hover{background:#A51F25;color:#fff;text-decoration:none}
 footer a.btn-admin-footer:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media(max-width:480px){footer a.btn-admin-footer{white-space:normal;text-align:center}}
+
+/* ---------- Ícones SVG em linha (site inteiro, estilo portal) ---------- */
+.ic{display:inline-flex;flex:none;line-height:0}
+.ic-svg{width:1.25em;height:1.25em;flex:none;vertical-align:-.28em}
+.com-icone{display:inline-flex;align-items:center;gap:8px}
+.com-icone .ic-svg{color:var(--red)}
+.btn .ic-svg,.btn .ic .ic-svg{width:20px;height:20px;vertical-align:0}
+.link-arrow .ic-svg{width:18px;height:18px;margin-right:6px;color:var(--red)}
+/* Navegação */
+.nav a{display:inline-flex;align-items:center;gap:7px}
+.nav a .ic{color:var(--red)}
+.nav a .ic-svg{width:17px;height:17px}
+.mobile-nav a{display:flex;align-items:center;gap:12px}
+.mobile-nav a .ic{color:var(--red)}
+.mobile-nav a .ic-svg{width:22px;height:22px}
+/* Hero / confiança / estatísticas */
+.hero-points .ic{color:var(--red);margin-bottom:10px}
+.hero-points .ic-svg{width:26px;height:26px}
+.trustbar-in>span{display:inline-flex;align-items:center;gap:9px}
+.trustbar-in .ic{color:#F0B7BA}
+.trustbar-in .ic-svg{width:19px;height:19px}
+.stats .ic{color:var(--blue);margin-bottom:10px}
+.stats .ic-svg{width:25px;height:25px}
+/* Cards do catálogo/home: ícone + valor + rótulo */
+.listing .where{display:flex;align-items:center;gap:7px}
+.listing .where .ic-svg{width:17px;height:17px;color:var(--red);vertical-align:0}
+ul.specs{list-style:none;display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:4px;
+  font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink-soft)}
+ul.specs li{display:flex;align-items:center;gap:9px;min-width:0}
+ul.specs .ic-svg{width:24px;height:24px;color:var(--blue);vertical-align:0}
+ul.specs .spec-txt{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+ul.specs .spec-txt strong{color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+ul.specs .spec-txt span{font-size:12px;letter-spacing:.07em;text-transform:uppercase}
+/* Detalhe */
+.spec-list .spec-rotulo{display:inline-flex;align-items:center;gap:11px;color:var(--ink-soft)}
+.spec-list .spec-rotulo .ic-svg{width:23px;height:23px;color:var(--blue);vertical-align:0}
+.detail-info .label .ic-svg{width:17px;height:17px;color:var(--red);vertical-align:0}
+.caption .com-icone .ic-svg{width:16px;height:16px;vertical-align:0}
+/* Filtros */
+.filters button{display:inline-flex;align-items:center;gap:8px}
+.filters button .ic-svg{width:19px;height:19px;color:var(--blue);vertical-align:0}
+.filters button[aria-pressed="true"] .ic-svg{color:var(--red)}
+.filters .filters-label{display:inline-flex;align-items:center;gap:7px}
+.filters .filters-label .ic-svg{width:17px;height:17px;color:var(--red);vertical-align:0}
+/* Bairros / cidades */
+.bairro-row{align-items:center}
+.bairro-row .bairro-ic{display:inline-flex;color:var(--blue);flex:none}
+.bairro-row .bairro-ic .ic-svg{width:26px;height:26px;vertical-align:0}
+.bairro-row:hover .bairro-ic{color:var(--red)}
+/* Contato */
+.contact-list li>span{display:flex;align-items:center;gap:9px}
+.contact-list li>span .ic-svg{width:19px;height:19px;vertical-align:0}
+/* Formulário / sobre */
+.form-box h2{display:flex;align-items:center;gap:12px}
+.form-box h2 .ic{color:var(--red)}
+.form-box h2 .ic-svg{width:30px;height:30px}
+.field label{display:flex;align-items:center;gap:8px}
+.field label .ic{color:var(--blue)}
+.field label .ic-svg{width:18px;height:18px}
+/* Rodapé */
+footer .footer-grid a{display:flex;align-items:center;gap:9px}
+footer .footer-grid a .ic{color:#F0B7BA}
+footer .footer-grid a .ic-svg{width:17px;height:17px}
+footer a.btn-admin-footer{gap:9px}
+footer a.btn-admin-footer .ic-svg{width:17px;height:17px}
+.whats-sticky{display:flex;align-items:center;justify-content:center;gap:10px}
+.whats-sticky .ic-svg{width:21px;height:21px}
+@media(max-width:640px){
+  ul.specs{gap:9px 16px}
+  ul.specs .ic-svg{width:22px;height:22px}
+  .bairro-row .bairro-ic .ic-svg{width:22px;height:22px}
+  .spec-list .spec-rotulo .ic-svg{width:21px;height:21px}
+}

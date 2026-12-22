@@ -27,11 +27,20 @@
     var s = String(src || "");
     return (/^https?:\/\//i.test(s) || /^assets\//.test(s)) ? s : "";
   }
+  function icone(nome) {
+    return window.DuIcons ? window.DuIcons.svg(nome) : "";
+  }
+  function iconeSpec(chave) {
+    return window.DuIcons ? window.DuIcons.svg(window.DuIcons.specIcon(chave)) : "";
+  }
+  /* Características com ícone, como nos grandes portais:
+     ícone + valor em destaque + rótulo (texto sempre junto). */
   function specsLine(im) {
     var specs = im.specs || {};
-    return Object.keys(specs).slice(0, 3).map(function (k) {
-      return esc(k) + ": " + esc(specs[k]);
-    }).join(" · ");
+    return Object.keys(specs).slice(0, 4).map(function (k) {
+      return '<li>' + iconeSpec(k) + '<span class="spec-txt"><strong>' + esc(specs[k]) +
+        '</strong><span>' + esc(k) + "</span></span></li>";
+    }).join("");
   }
   function listingHTML(im, i) {
     var num = ("0" + (i + 1)).slice(-2);
@@ -43,8 +52,8 @@
         (foto ? '<img src="' + esc(foto) + '" alt="Foto de ' + esc(im.titulo) + ", " + esc(im.bairro) + '" loading="lazy">' : "") +
         selo + "</a>" +
       "<div><h3>" + esc(im.titulo) + "</h3>" +
-      '<p class="where">' + esc(im.bairro) + " · " + esc(im.cidade) + "</p>" +
-      '<p class="specs">' + specsLine(im) + "</p></div>" +
+      '<p class="where">' + icone("pin") + esc(im.bairro) + " · " + esc(im.cidade) + "</p>" +
+      '<ul class="specs">' + specsLine(im) + "</ul></div>" +
       '<div class="price-col"><p class="price">' + esc(im.preco || "Consulte") + "</p>" +
       '<a class="link-arrow" href="imovel.html?id=' + encodeURIComponent(im.id) + '">Ver detalhes →</a></div>' +
       "</article>";
@@ -141,7 +150,7 @@
                 var num = ("0" + (i + 1)).slice(-2);
                 return '<a class="bairro-row" href="imoveis.html?cidade=' +
                   encodeURIComponent(c.nome) + '"><span class="num">' + num +
-                  '</span><span class="name">' + esc(c.nome) + '</span>' +
+                  '</span><span class="bairro-ic">' + icone("pin") + '</span><span class="name">' + esc(c.nome) + '</span>' +
                   '<span class="desc">' + c.total + (c.total === 1 ? " imóvel" : " imóveis") +
                   '</span><span class="arrow">→</span></a>';
               }).join("");
@@ -172,11 +181,11 @@
           };
           var boxCidade = document.getElementById("filtros-cidade");
           if (boxCidade && cidades.length >= 2) {
-            boxCidade.innerHTML = '<span class="filters-label">Cidade</span>' +
-              '<button type="button" data-cidade="" aria-pressed="' + (!filtroCidade) + '">Todas <span class="count">(' + IMOVEIS.length + ")</span></button>" +
+            boxCidade.innerHTML = '<span class="filters-label">' + icone("pin") + 'Cidade</span>' +
+              '<button type="button" data-cidade="" aria-pressed="' + (!filtroCidade) + '">' + icone("grade") + 'Todas <span class="count">(' + IMOVEIS.length + ")</span></button>" +
               cidades.map(function (c) {
                 return '<button type="button" data-cidade="' + esc(c.nome) +
-                  '" aria-pressed="' + (filtroCidade === c.nome) + '">' + esc(c.nome) +
+                  '" aria-pressed="' + (filtroCidade === c.nome) + '">' + icone("pin") + esc(c.nome) +
                   ' <span class="count">(' + c.total + ")</span></button>";
               }).join("");
             boxCidade.hidden = false;
@@ -221,7 +230,7 @@
           var msg = encodeURIComponent("Olá! Tenho interesse no imóvel \"" + im.titulo + "\" (" + im.bairro + ", " + im.cidade + ", " + (im.preco || "Consulte") + ") que vi no site da Du Corretor Imóveis Ltda. Pode me passar mais informações?");
           var specsObj = im.specs || {};
           var specs = Object.keys(specsObj).map(function (k) {
-            return "<li><span>" + esc(k) + "</span><strong>" + esc(specsObj[k]) + "</strong></li>";
+            return '<li><span class="spec-rotulo">' + iconeSpec(k) + esc(k) + "</span><strong>" + esc(specsObj[k]) + "</strong></li>";
           }).join("");
           var fotos = (im.fotos || []).map(safeFoto).filter(Boolean);
           var thumbs = fotos.map(function (f, i) {
@@ -231,18 +240,18 @@
           var selo = im.status === "vendido" ? '<span class="badge-sold badge-sold-detail">Vendido</span>' : "";
           detalhe.innerHTML =
             '<div><div class="gallery-wrap"><img class="gallery-main" id="foto-principal" src="' + esc(fotos[0] || "") + '" alt="Foto de ' + esc(im.titulo) + ", " + esc(im.bairro) + '">' + selo + "</div>" +
-            '<p class="caption"><span>' + esc(im.bairro) + " · " + esc(im.cidade) + "</span><span>" + fotos.length + (fotos.length === 1 ? " foto" : " fotos") + "</span></p>" +
+            '<p class="caption"><span class="com-icone">' + icone("pin") + esc(im.bairro) + " · " + esc(im.cidade) + '</span><span class="com-icone">' + icone("camera") + fotos.length + (fotos.length === 1 ? " foto" : " fotos") + "</span></p>" +
             '<div class="thumbs">' + thumbs + "</div></div>" +
-            '<div class="detail-info"><p class="label">' + esc(im.bairro) + " · " + esc(im.cidade) + "</p>" +
+            '<div class="detail-info"><p class="label">' + icone("pin") + esc(im.bairro) + " · " + esc(im.cidade) + "</p>" +
             "<h1>" + esc(im.titulo) + "</h1>" +
             '<p class="lede">' + esc(im.resumo) + "</p>" +
             '<p class="detail-price">' + esc(im.preco || "Consulte") + "</p>" +
             '<ul class="spec-list">' + specs + "</ul>" +
             '<div class="detail-cta">' +
-            '<a class="btn btn-red" href="https://wa.me/' + WHATS + "?text=" + msg + '" target="_blank" rel="noopener">Agendar visita</a>' +
-            '<a class="btn btn-outline" href="https://wa.me/' + WHATS + "?text=" + msg + '" target="_blank" rel="noopener">Falar no WhatsApp</a></div>' +
+            '<a class="btn btn-red" href="https://wa.me/' + WHATS + "?text=" + msg + '" target="_blank" rel="noopener">' + icone("calendario") + 'Agendar visita</a>' +
+            '<a class="btn btn-outline" href="https://wa.me/' + WHATS + "?text=" + msg + '" target="_blank" rel="noopener">' + icone("whatsapp") + 'Falar no WhatsApp</a></div>' +
             '<p class="desc">' + esc(im.descricao) + "</p>" +
-            '<p class="desc"><strong>Du Corretor Imóveis Ltda</strong> · CRECI/MG - 6799 J</p></div>';
+            '<p class="desc com-icone">' + icone("escudo") + '<span><strong>Du Corretor Imóveis Ltda</strong> · CRECI/MG - 6799 J</span></p></div>';
           detalhe.querySelectorAll(".thumbs button").forEach(function (b) {
             b.addEventListener("click", function () {
               document.getElementById("foto-principal").src = b.dataset.foto;
