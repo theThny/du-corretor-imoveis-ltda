@@ -184,6 +184,7 @@
       return;
     }
     var btn = $("btn-nova-senha");
+    var btnTexto = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Salvando…";
     sb.updatePassword(nova, recoveryToken)
@@ -191,15 +192,15 @@
         recoveryToken = null;
         history.replaceState(null, "", location.pathname + location.search);
         mostrarLogin();
-        $("login-erro").textContent = "Senha alterada. Entre com a senha nova.";
+        $("login-erro").textContent = "Senha definida. Entre com seu e-mail e a senha nova.";
         $("email").focus();
       })
       .catch(function (err) {
-        $("nova-senha-msg").textContent = "Não consegui trocar a senha: " + err.message + " Peça um link novo em “Esqueci minha senha”.";
+        $("nova-senha-msg").textContent = "Não consegui salvar a senha: " + err.message + " Peça um link novo em “Esqueci minha senha”.";
       })
       .finally(function () {
         btn.disabled = false;
-        btn.textContent = "Salvar nova senha";
+        btn.textContent = btnTexto;
       });
   });
   $("btn-sair").addEventListener("click", function () {
@@ -635,14 +636,28 @@
 
   /* ---------- início ---------- */
   renderChips();
+  /* Links do Supabase chegam no hash: convite (type=invite), cadastro
+     (type=signup) e recuperação (type=recovery) trazem access_token e
+     pedem para definir a senha; link expirado traz error/error_description. */
   var hash = new URLSearchParams(location.hash.replace(/^#/, ""));
-  if (hash.get("type") === "recovery" && hash.get("access_token")) {
+  var hashTipo = hash.get("type");
+  if ((hashTipo === "invite" || hashTipo === "signup" || hashTipo === "recovery") && hash.get("access_token")) {
     recoveryToken = hash.get("access_token");
+    history.replaceState(null, "", location.pathname + location.search);
+    if (hashTipo !== "recovery") {
+      $("nova-senha-intro").textContent = "Bem-vindo ao painel. Defina sua senha para concluir o acesso de administrador.";
+      $("btn-nova-senha").textContent = "Salvar senha e concluir";
+    }
     $("view-login").hidden = false;
     $("form-login").hidden = true;
     $("form-recuperar").hidden = true;
     $("form-nova-senha").hidden = false;
     $("nova-senha").focus();
+  } else if (hash.get("error") || hash.get("error_description")) {
+    history.replaceState(null, "", location.pathname + location.search);
+    mostrarLogin();
+    $("login-erro").textContent = "Este link de acesso expirou ou já foi usado. Peça um link novo em “Esqueci minha senha”, aqui embaixo.";
+    $("email").focus();
   } else if (demo) {
     abrirPainel(null).catch(function () {
       aviso("Não consegui carregar o catálogo de teste.", true);
