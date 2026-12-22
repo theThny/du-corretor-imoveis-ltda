@@ -181,3 +181,10 @@ footer a:hover{color:#fff;text-decoration:underline}
   text-decoration:none;font-weight:700;text-align:center;padding:17px;border:1px solid #0C2745}
 @media(min-width:900px){.whats-sticky{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Selo de vendido */
+.listing-photo{position:relative;display:block}
+.gallery-wrap{position:relative}
+.badge-sold{position:absolute;top:14px;left:14px;background:var(--red);color:#fff;font-weight:700;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:7px 12px}
+.badge-sold-detail{top:18px;left:18px;font-size:15px;padding:9px 16px}

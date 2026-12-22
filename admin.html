@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel de imóveis — Du Corretor Imóveis Ltda</title>
+<link rel="icon" href="assets/logo-du-corretor-ltda.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/admin.css?v=1"></head><body>
+
+<header class="admin-top">
+  <div class="admin-top-in">
+    <a class="admin-logo" href="index.html"><img src="assets/logo-du-corretor-ltda-branca.svg" alt="Du Corretor Imóveis Ltda"></a>
+    <div class="admin-top-title">
+      <strong>Painel de imóveis</strong>
+      <span>Du Corretor Imóveis Ltda · Malacacheta/MG</span>
+    </div>
+    <div class="admin-top-actions">
+      <a class="admin-link" href="index.html" target="_blank" rel="noopener">Ver o site</a>
+      <button type="button" class="btn-admin btn-ghost-light" id="btn-sair" hidden>Sair</button>
+    </div>
+  </div>
+</header>
+
+<main class="admin-wrap">
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+  <!-- LOGIN -->
+  <section id="view-login" class="login-grid">
+    <div class="login-intro">
+      <p class="label">Área do administrador</p>
+      <h1>Cadastrar imóvel sem mexer em código.</h1>
+      <p class="lede">Entre com o seu token do GitHub, preencha o formulário, suba até 10 fotos e publique. O site atualiza sozinho em alguns minutos.</p>
+      <ul class="login-points">
+        <li><strong>Cada pessoa usa o seu próprio token.</strong> Nunca compartilhe o seu.</li>
+        <li>O token fica guardado só nesta aba do navegador e some quando você sai ou fecha a aba.</li>
+        <li>Para o Du cadastrar sozinho, ele precisa de uma conta no GitHub com acesso de escrita a este repositório — e do token dele.</li>
+      </ul>
+    </div>
+    <div class="form-box login-box">
+      <h2>Entrar</h2>
+      <p>Cole o token fine-grained do GitHub criado só para este site.</p>
+      <form id="form-login">
+        <div class="field">
+          <label for="token">Token do GitHub</label>
+          <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required>
+        </div>
+        <button type="submit" class="btn btn-red login-submit" id="btn-entrar">Entrar no painel</button>
+        <p class="form-note" id="login-erro" role="alert"></p>
+      </form>
+      <details class="token-help">
+        <summary>Como criar o token (uma vez só, leva 2 minutos)</summary>
+        <ol>
+          <li>Entre na sua conta do GitHub e abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+          <li>Em <strong>Token name</strong>, escreva <em>Painel Du Corretor</em>. Em <strong>Expiration</strong>, escolha um prazo (ex.: 90 dias — depois é só criar outro).</li>
+          <li>Em <strong>Repository access</strong>, marque <strong>Only select repositories</strong> e escolha <strong>theThny/du-corretor-imoveis-ltda</strong>.</li>
+          <li>Em <strong>Permissions → Repository permissions</strong>, ache <strong>Contents</strong> e mude para <strong>Read and write</strong>. Não precisa de nenhuma outra permissão.</li>
+          <li>Clique em <strong>Generate token</strong>, copie o código que aparece e cole aqui em cima. Ele só aparece uma vez — guarde num lugar seguro.</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <!-- PAINEL -->
+  <section id="view-app" hidden>
+    <div class="publish-bar" id="publish-bar">
+      <p id="publish-status">Nenhuma alteração pendente.</p>
+      <div class="publish-actions">
+        <button type="button" class="btn-admin" id="btn-recarregar">Recarregar do site</button>
+        <button type="button" class="btn-admin btn-red-solid" id="btn-publicar" disabled>Publicar no site</button>
+      </div>
+    </div>
+
+    <div class="app-grid">
+      <div class="col-list">
+        <div class="list-head">
+          <h2>Imóveis <span id="list-count" class="list-count"></span></h2>
+          <button type="button" class="btn-admin btn-navy-solid" id="btn-novo">+ Novo imóvel</button>
+        </div>
+        <div class="list-tools">
+          <input type="search" id="busca" placeholder="Buscar por título, bairro ou cidade…" aria-label="Buscar imóveis">
+          <select id="filtro-status" aria-label="Filtrar por situação">
+            <option value="todos">Todos</option>
+            <option value="publicado">Publicados</option>
+            <option value="rascunho">Rascunhos</option>
+            <option value="vendido">Vendidos</option>
+          </select>
+        </div>
+        <div id="lista" class="lista"></div>
+      </div>
+
+      <div class="col-editor">
+        <form id="form-imovel" class="editor" novalidate>
+          <div class="editor-head">
+            <h2 id="editor-title">Novo imóvel</h2>
+            <span class="editor-id" id="editor-id"></span>
+          </div>
+
+          <div class="field">
+            <label for="f-titulo">Título *</label>
+            <input id="f-titulo" required maxlength="90" placeholder="Ex.: Casa ampla com quintal">
+          </div>
+          <div class="field" id="field-id">
+            <label for="f-id">Endereço do imóvel no site (gerado automaticamente)</label>
+            <input id="f-id" pattern="[a-z0-9-]+" spellcheck="false" placeholder="casa-ampla-quintal">
+            <small>Aparece no link: imovel.html?id=<span id="id-preview">…</span>. Só pode ser mudado em imóvel novo.</small>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="f-categoria">Categoria *</label>
+              <select id="f-categoria" required>
+                <option value="casas">Casas</option>
+                <option value="lotes">Lotes</option>
+                <option value="chacaras">Chácaras</option>
+                <option value="comercial">Comercial</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-status">Situação *</label>
+              <select id="f-status" required>
+                <option value="publicado">Publicado — aparece no site</option>
+                <option value="rascunho">Rascunho — escondido do site</option>
+                <option value="vendido">Vendido — aparece com selo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-preco">Preço</label>
+              <input id="f-preco" maxlength="40" placeholder="R$ 850.000 ou Consulte">
+            </div>
+            <div class="field field-check">
+              <label><input type="checkbox" id="f-destaque"> Destaque na página inicial</label>
+            </div>
+            <div class="field">
+              <label for="f-bairro">Bairro / local *</label>
+              <input id="f-bairro" required maxlength="70" placeholder="Ex.: Bairro Progresso">
+            </div>
+            <div class="field">
+              <label for="f-cidade">Cidade *</label>
+              <input id="f-cidade" required maxlength="50" value="Malacacheta/MG">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="f-resumo">Resumo curto *</label>
+            <textarea id="f-resumo" required rows="2" maxlength="180" placeholder="Uma ou duas frases que vendem o imóvel. Aparece logo abaixo do título."></textarea>
+          </div>
+          <div class="field">
+            <label for="f-descricao">Descrição completa</label>
+            <textarea id="f-descricao" rows="5" placeholder="Detalhes, condições, documentação, o que tem perto…"></textarea>
+          </div>
+
+          <fieldset class="specs-box">
+            <legend>Características</legend>
+            <p class="hint">Toque numa sugestão ou adicione as suas. Linhas vazias são ignoradas.</p>
+            <div class="chips" id="spec-chips"></div>
+            <div id="spec-rows"></div>
+            <button type="button" class="btn-admin" id="btn-add-spec">+ Adicionar característica</button>
+          </fieldset>
+
+          <fieldset class="photos-box">
+            <legend>Fotos — até 10 *</legend>
+            <p class="hint"><strong>A primeira foto é a capa</strong> (imagem de destaque nos anúncios). Use as setas para reordenar ou toque em “Tornar capa”. As fotos são reduzidas automaticamente antes de enviar, para o site abrir rápido.</p>
+            <label class="upload-zone" id="upload-zone">
+              <input type="file" id="f-fotos" accept="image/*" multiple hidden>
+              <strong>Toque para escolher fotos</strong>
+              <span id="upload-count">Nenhuma foto ainda</span>
+            </label>
+            <div id="photo-grid" class="photo-grid"></div>
+          </fieldset>
+
+          <div class="preview-box">
+            <h3>Prévia no site</h3>
+            <div id="preview"></div>
+          </div>
+
+          <p class="form-erros" id="form-erros" role="alert"></p>
+          <div class="editor-actions">
+            <button type="submit" class="btn-admin btn-red-solid" id="btn-salvar">Salvar imóvel</button>
+            <button type="button" class="btn-admin" id="btn-duplicar" hidden>Duplicar</button>
+            <button type="button" class="btn-admin btn-danger" id="btn-excluir" hidden>Excluir</button>
+          </div>
+          <p class="hint">“Salvar imóvel” guarda a alteração aqui no painel. Para valer no site, toque em <strong>Publicar no site</strong> lá em cima.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="admin-footer">
+  <p>Painel interno da Du Corretor Imóveis Ltda · CRECI/MG 6799 J · As alterações são publicadas no repositório theThny/du-corretor-imoveis-ltda.</p>
+</footer>
+
+<script src="assets/admin.js?v=1"></script>
+</body></html>
