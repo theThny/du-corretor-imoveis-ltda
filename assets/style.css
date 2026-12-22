@@ -664,15 +664,16 @@ footer{border-radius:var(--r-xl) var(--r-xl) 0 0;padding:72px 0 120px}
 @media(prefers-reduced-motion:reduce){.cat-card img,.bairros-grid .bairro-row,.btn{transition:none}}
 
 /* ============================================================
-   Inversão do topo da tela inicial (pedido do Anthony):
-   fundo azul atrás da pílula branca do menu (antes bege, a
-   pílula sumia: 1.06:1) e hero grande bege (antes navy),
-   com textos/ícones adaptados. Só na home (.page-index);
-   demais páginas e /admin intactos.
+   Topo da tela inicial (pedidos do Anthony): fundo azul
+   SÓLIDO atrás da pílula branca do menu (sem degradê — a
+   faixa transparente mostrava o fundo claro entre o topo e
+   o hero) e hero grande BRANCO padrão do site (#fff, como
+   os cards), emoldurado pelo azul, textos/ícones escuros.
+   Só na home (.page-index); demais páginas intactas.
    ============================================================ */
-.page-index .topbar{background:linear-gradient(var(--ink) 78%,transparent)}
+.page-index .topbar{background:var(--ink)}
 .page-index .hero{background:var(--ink);padding-bottom:18px}
-.page-index .hero>.wrap{background:var(--paper-2);color:var(--ink)}
+.page-index .hero>.wrap{background:#fff;color:var(--ink)}
 .page-index .hero>.wrap::after{border-color:rgba(23,106,156,.35)}
 .page-index .hero .peaks path:nth-child(1){stroke:var(--red)}
 .page-index .hero .peaks path:nth-child(2){stroke:var(--blue-text)}
