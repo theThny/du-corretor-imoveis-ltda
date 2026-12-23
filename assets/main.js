@@ -1,286 +1,326 @@
-/* Du Corretor Imóveis Ltda — interações do site
-   Catálogo lido do Supabase (editável pelo painel /admin, login com
-   e-mail e senha). Se o Supabase não estiver configurado em
-   assets/config.js ou estiver indisponível, usa o catálogo de reserva
-   assets/imoveis.json para o site nunca ficar vazio. */
-(function () {
+/* Public routes. The Supabase catalogue is the only production data source. */
+(() => {
   "use strict";
-  var WHATS = "5533991927644";
-
-  var btn = document.querySelector(".menu-btn");
-  var mobileNav = document.querySelector(".mobile-nav");
-  if (btn && mobileNav) {
-    btn.addEventListener("click", function () {
-      var open = mobileNav.classList.toggle("open");
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
+  const model = window.DuCatalog;
+  const view = window.DuProperty;
+  const byId = id => document.getElementById(id);
+  const clean = document.body.dataset.routes === "clean";
+  const catalogUrl = clean ? "imoveis" : "imoveis.html";
+  const menu = document.querySelector(".menu-btn");
+  const mobileNav = byId("menu-mobile");
+  if (menu && mobileNav) {
+    const toggle = open => {
+      menu.setAttribute("aria-expanded", String(open));
+      mobileNav.hidden = !open;
+    };
+    menu.addEventListener("click", () => toggle(menu.getAttribute("aria-expanded") !== "true"));
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !mobileNav.hidden) {
+        toggle(false);
+        menu.focus();
+      }
     });
   }
-  var year = document.getElementById("ano");
-  if (year) year.textContent = new Date().getFullYear();
+  if (byId("ano")) byId("ano").textContent = new Date().getFullYear();
+  document.addEventListener("error", event => {
+    const img = event.target;
+    const media = img instanceof HTMLImageElement && img.closest(".property-image");
+    if (!media) return;
+    img.hidden = true;
+    media.querySelector(".media-empty").hidden = false;
+    const label = media.querySelector(".media-note");
+    if (label) label.hidden = true;
+  }, true);
 
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  function catalogLink(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    return catalogUrl + (query ? "?" + query : "");
+  }
+  function cards(rows, eager = false) {
+    return rows.map((im, index) => view.card(im, { clean, eager: index === 0 && eager })).join("");
+  }
+  function state(message, role = "status", action = "") {
+    return '<div class="empty-state" role="' + role + '"><p>' + view.esc(message) + '</p>' + action + '</div>';
+  }
+  async function getListings() {
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 6000);
+    try {
+      const endpoint = window.DU_CONFIG?.PUBLIC_ENDPOINT;
+      let rows;
+      if (endpoint) {
+        const response = await fetch(endpoint, { signal: abort.signal, cache: "no-store" });
+        if (!response.ok) throw new Error("Catálogo indisponível.");
+        rows = await response.json();
+      } else {
+        if (!window.DuSupabase?.isConfigured()) throw new Error("Catálogo sem configuração.");
+        rows = await window.DuSupabase.listPublic(abort.signal);
+      }
+      if (!Array.isArray(rows)) throw new Error("Resposta de catálogo inválida.");
+      return model.visible(rows);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  function fillSelect(select, labels, active, empty) {
+    const choices = Array.isArray(labels) ? labels.map(label => [label, label]) : Object.entries(labels);
+    const values = [["", empty], ...choices];
+    if (active && !values.some(([key]) => key === active)) values.push([active, active]);
+    select.replaceChildren(...values.map(([value, text]) => new Option(text, value)));
+    select.value = active || "";
+  }
+  function mountHome(rows) {
+    const active = rows.filter(im => im.status === "publicado");
+    const featured = active.filter(im => im.destaque).slice(0, 6);
+    const chosen = featured.length ? featured : active.slice(0, 3);
+    byId("destaques").innerHTML = chosen.length ? cards(chosen) : state("Ainda não há imóveis disponíveis no catálogo.");
+    if (!featured.length && chosen.length) byId("home-results-title").textContent = "Imóveis disponíveis";
+    const cities = model.options(active, "cidade");
+    const districts = model.options(active, "bairro");
+    fillSelect(byId("home-cidade"), cities, "", "Todas as cidades");
+    for (const [id, values, key] of [["cidades-home-lista", cities, "cidade"], ["bairros-home-lista", districts, "bairro"]]) {
+      byId(id).innerHTML = values.slice(0, 8).map(value =>
+        '<a class="region-link" href="' + view.esc(catalogLink({ [key]: value })) + '">' +
+        '<span>' + view.esc(value) + '</span><span aria-hidden="true">↗</span></a>').join("");
+      byId(id).parentElement.hidden = !values.length;
+    }
+    const price = byId("home-max");
+    price.closest("label").hidden = !active.some(im => model.priceCents(im) !== null);
+    price.disabled = price.closest("label").hidden;
+  }
+  function mountCatalog(rows) {
+    const active = rows.filter(im => im.status === "publicado");
+    const form = byId("catalog-form");
+    const catalog = byId("catalogo");
+    const selected = byId("active-filters");
+    const controls = Object.fromEntries(model.filterKeys.map(key => [key, form.elements.namedItem(key)]));
+    const labels = { q: "Busca", cidade: "Cidade", bairro: "Bairro", categoria: "Tipo", min: "Preço mínimo", max: "Preço máximo",
+      area: "Área mínima (m²)", quartos: "Dormitórios", banheiros: "Banheiros", vagas: "Vagas", finalidade: "Finalidade", ordem: "Ordem" };
+    const purposes = { venda: "Venda", locacao: "Locação" };
+    const orders = { novos: "Mais recentes", menor: "Menor preço", maior: "Maior preço" };
+    let params;
+    let limit;
+    function render() {
+      const results = model.filter(active, params);
+      byId("catalogo-count").textContent = results.length + (results.length === 1 ? " imóvel encontrado" : " imóveis encontrados");
+      const hasFilters = [...params.keys()].some(key => model.filterKeys.includes(key) && key !== "ordem");
+      catalog.innerHTML = results.length ? cards(results.slice(0, limit), true) :
+        state(active.length ? "Nenhum imóvel corresponde a esses filtros." : "Ainda não há imóveis disponíveis no catálogo.",
+          "status", hasFilters ? '<button type="button" class="btn btn-outline" data-clear>Limpar filtros</button>' : "");
+      const more = byId("more-results");
+      more.hidden = results.length <= limit;
+      selected.innerHTML = model.filterKeys.filter(key => params.has(key)).map(key => {
+        const value = params.get(key);
+        const text = key === "categoria" ? model.categories[value] : key === "ordem" ? orders[value] : key === "finalidade" ? purposes[value] : value;
+        return '<button type="button" class="filter-chip" data-remove="' + key + '">' + view.esc(labels[key] + " · " + (text || value)) +
+          '<span aria-hidden="true">×</span><span class="sr-only"> Remover filtro</span></button>';
+      }).join("");
+      byId("clear-filters").hidden = !params.size;
+    }
+    function syncForm() {
+      const city = params.get("cidade") || "";
+      fillSelect(controls.cidade, model.options(active, "cidade"), city, "Todas");
+      fillSelect(controls.bairro, model.options(active, "bairro", city), params.get("bairro"), "Todos");
+      fillSelect(controls.categoria, model.categories, params.get("categoria"), "Todos");
+      fillSelect(controls.finalidade, purposes, params.get("finalidade"), "Todas");
+      fillSelect(controls.ordem, orders, params.get("ordem"), "Destaques");
+      for (const key of ["q", "min", "max", "area", "quartos", "banheiros", "vagas"]) controls[key].value = params.get(key) || "";
+      const category = params.get("categoria");
+      const categoryRows = category ? active.filter(im => im.categoria === category) : active;
+      for (const [key, exists] of [
+        ["min", categoryRows.some(im => model.priceCents(im) !== null)],
+        ["max", categoryRows.some(im => model.priceCents(im) !== null)],
+        ["area", categoryRows.some(im => model.measurement(im) !== null)],
+        ["quartos", category !== "lotes" && categoryRows.some(im => model.count(im, "dormitorios") !== null)],
+        ["banheiros", category !== "lotes" && categoryRows.some(im => model.count(im, "banheiros") !== null)],
+        ["vagas", category !== "lotes" && categoryRows.some(im => model.count(im, "vagas") !== null)],
+        ["finalidade", categoryRows.some(im => im.finalidade)]
+      ]) {
+        const hidden = !exists && !params.has(key);
+        controls[key].closest("label").hidden = hidden;
+        controls[key].disabled = hidden;
+      }
+      byId("advanced-filters").hidden = ![...byId("advanced-filters").querySelectorAll("label")].some(label => !label.hidden);
+    }
+    function readUrl() {
+      const current = new URLSearchParams(location.search);
+      params = new URLSearchParams(model.filterKeys.flatMap(key => current.get(key)?.trim()
+        && !(key === "categoria" && current.get(key) === "todos") ? [[key, current.get(key).trim()]] : []));
+      limit = 12;
+      syncForm();
+      render();
+    }
+    function apply(next) {
+      const query = next.toString();
+      const target = location.pathname + (query ? "?" + query : "");
+      if (target !== location.pathname + location.search) history.pushState(null, "", target);
+      readUrl();
+    }
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const min = model.number(controls.min.value);
+      const max = model.number(controls.max.value);
+      const invalid = min !== null && max !== null && max < min;
+      controls.max.setCustomValidity(invalid ? "O preço máximo deve ser maior ou igual ao mínimo." : "");
+      if (invalid) return controls.max.reportValidity();
+      apply(new URLSearchParams([...new FormData(form)].filter(([, value]) => value.trim())));
     });
-  }
-  function safeFoto(src) {
-    var s = String(src || "");
-    return (/^https?:\/\//i.test(s) || /^assets\//.test(s)) ? s : "";
-  }
-  function icone(nome) {
-    return window.DuIcons ? window.DuIcons.svg(nome) : "";
-  }
-  function iconeSpec(chave) {
-    return window.DuIcons ? window.DuIcons.svg(window.DuIcons.specIcon(chave)) : "";
-  }
-  /* Características com ícone, como nos grandes portais:
-     ícone + valor em destaque + rótulo (texto sempre junto). */
-  function specsLine(im) {
-    var specs = im.specs || {};
-    return Object.keys(specs).slice(0, 4).map(function (k) {
-      return '<li>' + iconeSpec(k) + '<span class="spec-txt"><strong>' + esc(specs[k]) +
-        '</strong><span>' + esc(k) + "</span></span></li>";
-    }).join("");
-  }
-  function listingHTML(im, i) {
-    var num = ("0" + (i + 1)).slice(-2);
-    var foto = safeFoto((im.fotos || [])[0]);
-    var selo = im.status === "vendido" ? '<span class="badge-sold">Vendido</span>' : "";
-    return '<article class="listing">' +
-      '<div class="num" aria-hidden="true">' + num + "</div>" +
-      '<a class="listing-photo" href="imovel.html?id=' + encodeURIComponent(im.id) + '">' +
-        (foto ? '<img src="' + esc(foto) + '" alt="Foto de ' + esc(im.titulo) + ", " + esc(im.bairro) + '" loading="lazy">' : "") +
-        selo + "</a>" +
-      "<div><h3>" + esc(im.titulo) + "</h3>" +
-      '<p class="where">' + icone("pin") + esc(im.bairro) + " · " + esc(im.cidade) + "</p>" +
-      '<ul class="specs">' + specsLine(im) + "</ul></div>" +
-      '<div class="price-col"><p class="price">' + esc(im.preco || "Consulte") + "</p>" +
-      '<a class="link-arrow" href="imovel.html?id=' + encodeURIComponent(im.id) + '">Ver detalhes →</a></div>' +
-      "</article>";
-  }
-
-  function normalizar(dados) {
-    return (Array.isArray(dados) ? dados : []).filter(function (im) {
-      return im && im.id && im.titulo;
-    }).map(function (im) {
-      im.specs = (im.specs && typeof im.specs === "object" && !Array.isArray(im.specs)) ? im.specs : {};
-      im.fotos = Array.isArray(im.fotos) ? im.fotos : [];
-      im.status = im.status || "publicado";
-      return im;
+    controls.max.addEventListener("input", () => controls.max.setCustomValidity(""));
+    controls.min.addEventListener("input", () => controls.max.setCustomValidity(""));
+    controls.cidade.addEventListener("change", () => fillSelect(controls.bairro, model.options(active, "bairro", controls.cidade.value), "", "Todos"));
+    form.addEventListener("reset", event => {
+      event.preventDefault();
+      apply(new URLSearchParams());
+      controls.q.focus();
     });
+    catalog.addEventListener("click", event => {
+      if (event.target.closest("[data-clear]")) {
+        apply(new URLSearchParams());
+        controls.q.focus();
+      }
+    });
+    selected.addEventListener("click", event => {
+      const chip = event.target.closest("[data-remove]");
+      if (!chip) return;
+      const next = new URLSearchParams(params);
+      next.delete(chip.dataset.remove);
+      if (chip.dataset.remove === "cidade") next.delete("bairro");
+      apply(next);
+      (controls[chip.dataset.remove].disabled ? controls.q : controls[chip.dataset.remove]).focus();
+    });
+    byId("more-results").addEventListener("click", () => {
+      const previous = limit;
+      limit += 12;
+      render();
+      catalog.querySelectorAll(".property-link")[previous]?.focus();
+    });
+    window.addEventListener("popstate", readUrl);
+    form.hidden = false;
+    readUrl();
   }
-  function carregarDoJson() {
-    return fetch("assets/imoveis.json", { cache: "no-cache" })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(normalizar);
-  }
-  function carregarImoveis() {
-    var sb = window.DuSupabase;
-    if (!sb || !sb.isConfigured()) return carregarDoJson();
-    var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
-    return sb.listPublic(ctrl ? ctrl.signal : undefined)
-      .then(function (dados) {
-        if (timer) clearTimeout(timer);
-        var lista = normalizar(dados);
-        /* Banco vazio (ex.: seed ainda não rodou): mantém o catálogo atual. */
-        return lista.length ? lista : carregarDoJson();
-      })
-      .catch(function () {
-        if (timer) clearTimeout(timer);
-        return carregarDoJson();
+  function bindDetail(detail, im, url) {
+    const gallery = detail.querySelector("[data-gallery]");
+    const photos = view.photos(im);
+    if (photos.length) {
+      let index = 0;
+      let startX;
+      const stage = gallery.querySelector(".gallery-stage");
+      const dialog = gallery.querySelector("dialog");
+      const zoom = gallery.querySelector("[data-zoom]");
+      const update = next => {
+        index = (next + photos.length) % photos.length;
+        stage.querySelector(".property-image").outerHTML = view.image(photos[index], im, { kind: "detail", eager: true });
+        dialog.querySelector("[data-dialog-image]").innerHTML = view.image(photos[index], im, { kind: "zoom", eager: true });
+        gallery.querySelector(".gallery-count").textContent = (index + 1) + " de " + photos.length;
+        gallery.querySelectorAll("[data-index]").forEach(button => button.setAttribute("aria-current", String(Number(button.dataset.index) === index)));
+      };
+      gallery.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        if (button.hasAttribute("data-index")) update(Number(button.dataset.index));
+        if (button.hasAttribute("data-step")) update(index + Number(button.dataset.step));
+        if (button === zoom) {
+          update(index);
+          dialog.showModal();
+          dialog.querySelector("[data-close]").focus();
+        }
+        if (button.hasAttribute("data-close")) dialog.close();
       });
-  }
-
-  /* Cidades presentes nos imóveis visíveis, com contagem.
-     Ordena por quantidade (maior primeiro) e depois pelo nome. */
-  function cidadesDe(imoveis) {
-    var mapa = {};
-    imoveis.forEach(function (im) {
-      var cidade = String(im.cidade || "").trim();
-      if (!cidade) return;
-      if (!mapa[cidade]) mapa[cidade] = { nome: cidade, total: 0 };
-      mapa[cidade].total++;
-    });
-    return Object.keys(mapa).map(function (k) { return mapa[k]; })
-      .sort(function (a, b) {
-        return b.total - a.total || a.nome.localeCompare(b.nome, "pt-BR");
+      dialog.addEventListener("close", () => zoom.focus());
+      gallery.addEventListener("keydown", event => {
+        if (photos.length < 2 || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        update(index + (event.key === "ArrowRight" ? 1 : -1));
       });
-  }
-  function chaveCidade(texto) {
-    return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "")
-      .toLowerCase().trim();
-  }
-  /* Aceita ?cidade=Malacacheta casando com "Malacacheta/MG" cadastrado. */
-  function cidadeDaUrl(cidades) {
-    var pedida = new URLSearchParams(location.search).get("cidade");
-    if (!pedida) return null;
-    var chave = chaveCidade(pedida);
-    var achada = cidades.filter(function (c) {
-      return chaveCidade(c.nome) === chave ||
-        chaveCidade(c.nome.split("/")[0]) === chave;
-    })[0];
-    return achada ? achada.nome : null;
-  }
-
-  var destaques = document.getElementById("destaques");
-  var catalogo = document.getElementById("catalogo");
-  var detalhe = document.getElementById("detalhe");
-  var cidadesHome = document.getElementById("cidades-home");
-
-  if (destaques || catalogo || detalhe || cidadesHome) {
-    [destaques, catalogo, detalhe].forEach(function (el) {
-      if (el) el.innerHTML = '<p class="empty" role="status">Carregando imóveis…</p>';
+      for (const element of [stage, dialog.querySelector("[data-dialog-image]")]) {
+        element.addEventListener("touchstart", event => { startX = event.changedTouches[0].clientX; }, { passive: true });
+        element.addEventListener("touchend", event => {
+          const distance = event.changedTouches[0].clientX - startX;
+          if (photos.length > 1 && Math.abs(distance) > 50) update(index + (distance < 0 ? 1 : -1));
+        }, { passive: true });
+      }
+    }
+    detail.querySelector("[data-share]").addEventListener("click", async () => {
+      const output = detail.querySelector("[data-share-status]");
+      try {
+        if (navigator.share) await navigator.share({ title: im.titulo, url });
+        else {
+          await navigator.clipboard.writeText(url);
+          output.textContent = "Link copiado.";
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") output.textContent = "Use o endereço desta página para compartilhar.";
+      }
     });
-    carregarImoveis()
-      .then(function (dados) {
-        var IMOVEIS = (Array.isArray(dados) ? dados : []).filter(function (im) {
-          return im && im.status !== "rascunho";
-        });
-        if (destaques) {
-          var listaD = IMOVEIS.filter(function (im) { return im.destaque; });
-          destaques.innerHTML = listaD.length ? listaD.map(listingHTML).join("")
-            : '<p class="empty">Novos imóveis em breve. Fale conosco no WhatsApp.</p>';
-        }
-        if (cidadesHome) {
-          var cidadesHomeLista = cidadesDe(IMOVEIS);
-          if (cidadesHomeLista.length >= 2) {
-            document.getElementById("cidades-home-lista").innerHTML =
-              cidadesHomeLista.map(function (c, i) {
-                var num = ("0" + (i + 1)).slice(-2);
-                return '<a class="bairro-row" href="imoveis.html?cidade=' +
-                  encodeURIComponent(c.nome) + '"><span class="num">' + num +
-                  '</span><span class="bairro-ic">' + icone("pin") + '</span><span class="name">' + esc(c.nome) + '</span>' +
-                  '<span class="desc">' + c.total + (c.total === 1 ? " imóvel" : " imóveis") +
-                  '</span><span class="arrow">→</span></a>';
-              }).join("");
-            cidadesHome.hidden = false;
-          }
-        }
-        if (catalogo) {
-          var cidades = cidadesDe(IMOVEIS);
-          var filtroCat = "todos";
-          var filtroCidade = cidadeDaUrl(cidades);
-          var render = function () {
-            var lista = IMOVEIS.filter(function (im) {
-              if (filtroCat !== "todos" && im.categoria !== filtroCat) return false;
-              if (filtroCidade && String(im.cidade || "").trim() !== filtroCidade) return false;
-              return true;
-            });
-            catalogo.innerHTML = lista.length ? lista.map(listingHTML).join("")
-              : '<p class="empty">Nenhum imóvel com esses filtros no momento. ' +
-                'Troque a cidade ou o tipo, ou fale conosco no WhatsApp que procuramos para você.</p>';
-            var count = document.getElementById("catalogo-count");
-            if (count) count.textContent = lista.length + (lista.length === 1 ? " imóvel" : " imóveis") +
-              (filtroCidade ? " em " + filtroCidade : "");
-            var params = new URLSearchParams(location.search);
-            if (filtroCidade) params.set("cidade", filtroCidade); else params.delete("cidade");
-            if (filtroCat !== "todos") params.set("categoria", filtroCat); else params.delete("categoria");
-            var qs = params.toString();
-            history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
-          };
-          var boxCidade = document.getElementById("filtros-cidade");
-          if (boxCidade && cidades.length >= 2) {
-            boxCidade.innerHTML = '<span class="filters-label">' + icone("pin") + 'Cidade</span>' +
-              '<button type="button" data-cidade="" aria-pressed="' + (!filtroCidade) + '">' + icone("grade") + 'Todas <span class="count">(' + IMOVEIS.length + ")</span></button>" +
-              cidades.map(function (c) {
-                return '<button type="button" data-cidade="' + esc(c.nome) +
-                  '" aria-pressed="' + (filtroCidade === c.nome) + '">' + icone("pin") + esc(c.nome) +
-                  ' <span class="count">(' + c.total + ")</span></button>";
-              }).join("");
-            boxCidade.hidden = false;
-            boxCidade.querySelectorAll("button").forEach(function (b) {
-              b.addEventListener("click", function () {
-                filtroCidade = b.dataset.cidade || null;
-                boxCidade.querySelectorAll("button").forEach(function (x) {
-                  x.setAttribute("aria-pressed", x === b ? "true" : "false");
-                });
-                render();
-              });
-            });
-          }
-          var catUrl = new URLSearchParams(location.search).get("categoria");
-          document.querySelectorAll(".filters:not(.filters-cidade) button").forEach(function (b) {
-            if (catUrl && b.dataset.cat === catUrl) {
-              filtroCat = catUrl;
-              document.querySelectorAll(".filters:not(.filters-cidade) button").forEach(function (x) {
-                x.setAttribute("aria-pressed", x === b ? "true" : "false");
-              });
-            }
-            b.addEventListener("click", function () {
-              filtroCat = b.dataset.cat;
-              document.querySelectorAll(".filters:not(.filters-cidade) button").forEach(function (x) {
-                x.setAttribute("aria-pressed", x === b ? "true" : "false");
-              });
-              render();
-            });
-          });
-          render();
-        }
-        if (detalhe) {
-          var id = new URLSearchParams(location.search).get("id");
-          var im = IMOVEIS.filter(function (x) { return x.id === id; })[0];
-          if (!im) {
-            detalhe.innerHTML = '<div><h1 style="font-size:clamp(34px,6vw,52px)">Imóvel não encontrado</h1>' +
-              '<p class="lede" style="margin:16px 0 24px">Ele pode ter sido vendido ou retirado do catálogo.</p>' +
-              '<a class="btn btn-red" href="imoveis.html">Ver imóveis disponíveis</a></div>';
-            return;
-          }
-          document.title = im.titulo + " — " + im.bairro + " | Du Corretor Imóveis Ltda";
-          var msg = encodeURIComponent("Olá! Tenho interesse no imóvel \"" + im.titulo + "\" (" + im.bairro + ", " + im.cidade + ", " + (im.preco || "Consulte") + ") que vi no site da Du Corretor Imóveis Ltda. Pode me passar mais informações?");
-          var specsObj = im.specs || {};
-          var specs = Object.keys(specsObj).map(function (k) {
-            return '<li><span class="spec-rotulo">' + iconeSpec(k) + esc(k) + "</span><strong>" + esc(specsObj[k]) + "</strong></li>";
-          }).join("");
-          var fotos = (im.fotos || []).map(safeFoto).filter(Boolean);
-          var thumbs = fotos.map(function (f, i) {
-            return '<button type="button" data-foto="' + esc(f) + '" aria-current="' + (i === 0) + '" aria-label="Ver foto ' + (i + 1) + '">' +
-              '<img src="' + esc(f) + '" alt="" loading="lazy"></button>';
-          }).join("");
-          var selo = im.status === "vendido" ? '<span class="badge-sold badge-sold-detail">Vendido</span>' : "";
-          detalhe.innerHTML =
-            '<div><div class="gallery-wrap"><img class="gallery-main" id="foto-principal" src="' + esc(fotos[0] || "") + '" alt="Foto de ' + esc(im.titulo) + ", " + esc(im.bairro) + '">' + selo + "</div>" +
-            '<p class="caption"><span class="com-icone">' + icone("pin") + esc(im.bairro) + " · " + esc(im.cidade) + '</span><span class="com-icone">' + icone("camera") + fotos.length + (fotos.length === 1 ? " foto" : " fotos") + "</span></p>" +
-            '<div class="thumbs">' + thumbs + "</div></div>" +
-            '<div class="detail-info"><p class="label">' + icone("pin") + esc(im.bairro) + " · " + esc(im.cidade) + "</p>" +
-            "<h1>" + esc(im.titulo) + "</h1>" +
-            '<p class="lede">' + esc(im.resumo) + "</p>" +
-            '<p class="detail-price">' + esc(im.preco || "Consulte") + "</p>" +
-            '<ul class="spec-list">' + specs + "</ul>" +
-            '<div class="detail-cta">' +
-            '<a class="btn btn-red" href="https://wa.me/' + WHATS + "?text=" + msg + '" target="_blank" rel="noopener">' + icone("calendario") + 'Agendar visita</a>' +
-            '<a class="btn btn-outline" href="https://wa.me/' + WHATS + "?text=" + msg + '" target="_blank" rel="noopener">' + icone("whatsapp") + 'Falar no WhatsApp</a></div>' +
-            '<p class="desc">' + esc(im.descricao) + "</p>" +
-            '<p class="desc com-icone">' + icone("escudo") + '<span><strong>Du Corretor Imóveis Ltda</strong> · CRECI/MG - 6799 J</span></p></div>';
-          detalhe.querySelectorAll(".thumbs button").forEach(function (b) {
-            b.addEventListener("click", function () {
-              document.getElementById("foto-principal").src = b.dataset.foto;
-              detalhe.querySelectorAll(".thumbs button").forEach(function (x) {
-                x.setAttribute("aria-current", x === b ? "true" : "false");
-              });
-            });
-          });
-        }
-      })
-      .catch(function () {
-        var erro = '<p class="empty" role="alert">Não foi possível carregar os imóveis agora. ' +
-          'Atualize a página ou fale conosco no <a class="link-arrow" href="https://wa.me/' + WHATS + '" target="_blank" rel="noopener">WhatsApp</a>.</p>';
-        [destaques, catalogo, detalhe].forEach(function (el) { if (el) el.innerHTML = erro; });
-      });
+    const previous = document.referrer ? new URL(document.referrer) : null;
+    if (previous?.origin === location.origin && /\/imoveis(?:\.html)?$/.test(previous.pathname)) {
+      byId("back-catalog").href = previous.href;
+    }
   }
-
-  var form = document.getElementById("form-avaliacao");
-  if (form) {
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var nome = document.getElementById("f-nome").value.trim();
-      var fone = document.getElementById("f-whats").value.trim();
-      var tipo = document.getElementById("f-tipo").value;
-      var bairro = document.getElementById("f-bairro").value.trim();
-      var texto = "Olá! Meu nome é " + nome + ". Quero uma avaliação do meu imóvel (" + tipo +
-        (bairro ? ", no bairro " + bairro : "") + ") com a Du Corretor Imóveis Ltda." +
-        (fone ? " Meu WhatsApp: " + fone + "." : "");
-      window.open("https://wa.me/" + WHATS + "?text=" + encodeURIComponent(texto), "_blank", "noopener");
+  function mountDetail(rows) {
+    const detail = byId("detalhe");
+    const id = detail.dataset.id || new URLSearchParams(location.search).get("id");
+    const im = rows.find(row => row.id === id);
+    if (!im) {
+      detail.innerHTML = '<h1>Imóvel não encontrado</h1>' + state("O anúncio pode ter saído do catálogo.",
+        "status", '<a class="btn btn-outline" href="' + catalogUrl + '">Ver imóveis disponíveis</a>');
+      return;
+    }
+    const url = new URL(view.detailLink(im, clean), document.baseURI).href;
+    document.title = im.titulo + " | Du Corretor Imóveis";
+    detail.innerHTML = view.detail(im, rows, url, clean);
+    bindDetail(detail, im, url);
+  }
+  const target = byId("destaques") || byId("catalogo") || byId("detalhe");
+  if (target) {
+    const snapshot = byId("catalog-data");
+    async function load() {
+      target.innerHTML = state("Carregando imóveis…");
+      try {
+        const rows = await getListings();
+        if (byId("destaques")) mountHome(rows);
+        if (byId("catalogo")) mountCatalog(rows);
+        if (byId("detalhe")) mountDetail(rows);
+      } catch {
+        target.innerHTML = state("Não foi possível carregar os imóveis agora.", "alert",
+          '<button type="button" class="btn btn-outline" data-retry>Tentar novamente</button>');
+        target.querySelector("[data-retry]").addEventListener("click", load, { once: true });
+      }
+    }
+    if (snapshot) {
+      const data = JSON.parse(snapshot.textContent);
+      if (byId("destaques")) mountHome(data);
+      if (byId("catalogo")) mountCatalog(data);
+      if (byId("detalhe")) bindDetail(target, data, new URL(view.detailLink(data, clean), document.baseURI).href);
+    } else if (!target.dataset.unavailable) load();
+  }
+  const assessment = byId("form-avaliacao");
+  if (assessment) {
+    assessment.addEventListener("submit", event => {
+      event.preventDefault();
+      const values = Object.fromEntries(new FormData(assessment));
+      const digits = values.whatsapp.replace(/\D/g, "");
+      const tel = byId("f-whats");
+      if (!values.nome.trim() || !values.cidade.trim()) {
+        const field = !values.nome.trim() ? byId("f-nome") : assessment.elements.cidade;
+        field.setCustomValidity("Preencha este campo.");
+        field.reportValidity();
+        return;
+      }
+      if (values.whatsapp.trim() && (!/^[\d+\s().-]+$/.test(values.whatsapp) || !/^(?:55)?\d{10,11}$/.test(digits))) {
+        tel.setCustomValidity("Informe um telefone com DDD.");
+        tel.reportValidity();
+        return;
+      }
+      const message = "Olá! Meu nome é " + values.nome.trim() + ". Gostaria de solicitar uma avaliação de " +
+        values.tipo + " em " + values.cidade.trim() + (values.bairro.trim() ? ", bairro " + values.bairro.trim() : "") +
+        (digits ? ". Meu WhatsApp: " + values.whatsapp.trim() : "") + ".";
+      const url = view.whats(message);
+      const fallback = byId("assessment-link");
+      fallback.href = url;
+      fallback.hidden = false;
+      window.open(url, "_blank", "noopener");
     });
+    assessment.addEventListener("input", event => event.target.setCustomValidity?.(""));
   }
 })();

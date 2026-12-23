@@ -1,112 +1,53 @@
-# Site — Du Corretor Imóveis Ltda
+# Du Corretor Imóveis Ltda — V2
 
-Site institucional e catálogo de imóveis da **Du Corretor Imóveis Ltda**
-(Malacacheta/MG e região — CRECI/MG 6799 J).
+Portal imobiliário regional para Malacacheta, Água Boa e cidades vizinhas. A V2 preserva a identidade, o Supabase e o fluxo de trabalho do corretor. A [auditoria de referência](AUDIT.md) descreve o estado anterior às mudanças.
 
-HTML, CSS e JavaScript puros, sem etapa de build, hospedado no GitHub
-Pages. Os imóveis e as fotos ficam no **Supabase** (plano gratuito) e
-são editados pelo painel em **`/admin`**, com login de e-mail e senha.
-Se o Supabase não estiver configurado ou estiver fora do ar, o site usa
-o catálogo de reserva `assets/imoveis.json` e continua no ar.
+## Rodar localmente
 
-## Páginas
+Requer Node.js 22 ou superior. O frontend público usa HTML, CSS e JavaScript. O servidor HTTP Node usa módulos nativos e não possui dependências de produção.
 
-- `index.html` — página inicial (destaques, bairros, sobre, contato)
-- `imoveis.html` — catálogo com filtros (Casas / Lotes / Chácaras / Comercial)
-- `imovel.html?id=...` — página de detalhe de cada imóvel
-- `sobre.html` — sobre a imobiliária + formulário de avaliação (abre o WhatsApp)
-- `contato.html` — contato e bairros de atuação
-- `admin/index.html` — painel interno de imóveis (endereço `/admin`,
-  link discreto “Área restrita” no rodapé; `admin.html` só redireciona)
+    npm ci
+    npm run demo
 
-## Como editar os imóveis (painel administrativo)
+Abra [a demonstração local](http://127.0.0.1:4173/) e [o painel de demonstração](http://127.0.0.1:4173/admin/?demo=1). O modo demo só escuta no loopback e usa registros sintéticos de teste. Cadastros, fotos e alterações do painel ficam em memória até recarregar. Qualquer foto exibida nessa demonstração é identificada como ilustrativa ou indisponível.
 
-Abra **`/admin`** no site publicado
-(https://thethny.github.io/du-corretor-imoveis-ltda/admin/) e entre com
-**e-mail e senha**. No painel dá para adicionar, editar, duplicar e
-excluir imóveis por formulário: título, categoria, situação
-(publicado / rascunho / vendido), destaque na página inicial, preço,
-bairro, cidade, resumo, descrição, características e **até 10 fotos**
-(a primeira é a capa). As fotos são reduzidas no navegador
-(máx. ~1600px, JPEG) e enviadas para o bucket `fotos-imoveis` do
-Supabase Storage. **Salvar grava na hora**: publicado e vendido
-aparecem no site imediatamente; rascunho fica escondido. Quem esquece
-a senha usa “Esqueci minha senha” na tela de entrada e recebe o link
-de recuperação por e-mail. O campo cidade sugere as cidades já
-cadastradas, mas aceita cidade nova digitada.
+Para um preview real, configure as variáveis de [.env.example](.env.example) em um Supabase isolado. Com um arquivo local ignorado pelo Git:
 
-No site público, o catálogo tem filtro por cidade (gerado das
-cidades com imóveis publicados/vendidos, com contagem) combinável
-com o filtro de tipo, e a página inicial traz o bloco “Imóveis por
-cidade” levando ao catálogo já filtrado
-(`imoveis.html?cidade=Água Boa/MG`).
+    node --env-file=.env server.cjs
 
-Para conhecer o painel sem login, abra `/admin/?demo=1`: ele simula
-tudo com o catálogo de reserva e não grava nada.
+Configure um runtime Node no host comercial, HTTPS no proxy, PUBLIC_ORIGIN com o domínio canônico e APP_HOST conforme o ambiente. O frontend estático continua abrindo as URLs HTML antigas e pode ler o Supabase diretamente. Para HTML por imóvel, URLs limpas, sitemap, cabeçalhos e mídia privada da V2, use o servidor Node.
 
-## Ligando o Supabase (uma vez só)
+## Arquitetura e dados
 
-> Estado atual: código pronto, aguardando as chaves. Enquanto
-> `assets/config.js` estiver vazio, o painel mostra que falta
-> configurar e o site público usa `assets/imoveis.json`.
+- O Supabase é a fonte única do catálogo. Zero anúncios exibe estado vazio. Erro ou timeout exibe nova tentativa. Os dados do catálogo antigo continuam no histórico do Git.
+- O módulo [de catálogo](assets/catalog.js) compartilha filtros, status, ordenação e leitura de campos entre o navegador e o servidor. O módulo [de apresentação](assets/property-view.js) serve cards, detalhes renderizados em HTML e prévia do painel.
+- Preço, área, finalidade e cômodos têm campos próprios na migração. O texto original permanece. A leitura de registros antigos só interpreta preços, áreas e contagens com formato inequívoco. Os filtros não fabricam valores para registros incompletos.
+- A home usa o retrato institucional que já existia na imobiliária, com versões WebP responsivas. Fotos de estoque conhecidas são sinalizadas. A identificação de foto real depende de confirmação no painel. As imagens de anúncios são carregadas de forma progressiva, com espaço reservado e estado de indisponibilidade.
+- IDs antigos seguem válidos. O servidor redireciona imovel.html?id=… para /imoveis/[id] e mantém as consultas do catálogo. Imóveis vendidos, locados e reservados ficam fora da busca de disponíveis. Rascunhos e arquivados retornam 404 no detalhe público.
+- Os dados em HTML, canonical, Open Graph, breadcrumb estruturado e sitemap são gerados com base nos anúncios publicados. A raiz contém dados estruturados da imobiliária. A demonstração e o painel têm orientação de não indexação.
+- O servidor entrega somente rotas e assets permitidos, sem servir arquivos de configuração local, migrations ou dados de teste. Os assets estáticos têm cache HTTP. Anúncios e fotos privadas são conferidos na origem a cada consulta. Uma migração para Next.js não é exigida para essas funcionalidades. A decisão privilegia a base instalada e mantém um caminho de evolução se a operação exigir mais recursos.
 
-1. Crie uma conta gratuita em https://supabase.com e um projeto novo
-   (ex.: `du-corretor-imoveis`, região mais perto do Brasil, senha do
-   banco guardada em lugar seguro).
-2. No projeto, abra **SQL Editor → New query**, cole o conteúdo de
-   `../supabase-setup.sql` (fica fora da pasta publicada) e clique em
-   **Run**. Isso cria a tabela `imoveis`, a tabela `administradores`,
-   as regras de segurança (RLS), o bucket de fotos `fotos-imoveis` e
-   cadastra os 8 imóveis atuais do site.
-3. Em **Authentication → Users → Add user**, crie um usuário para o
-   Anthony e outro para o Du (e-mail + senha de cada um, marcando
-   **Auto Confirm User**). Cada um entra no `/admin` com o seu login.
-4. Volte ao **SQL Editor** e libere os dois como administradores
-   (o comando pronto está no final do `supabase-setup.sql`, é só
-   trocar os e-mails).
-5. Em **Authentication → Providers → Email**, desmarque
-   **Allow new users to sign up** para ninguém criar conta sozinho.
-   Em **Authentication → URL Configuration**, adicione
-   `https://thethny.github.io/du-corretor-imoveis-ltda/admin/` em
-   **Redirect URLs** (é para onde o link de “esqueci minha senha”
-   volta).
-6. Em **Settings → API**, copie a **Project URL** e a chave
-   **anon public** e cole em `assets/config.js`
-   (`SUPABASE_URL` e `SUPABASE_ANON_KEY`). A chave anon é pública e
-   segura com o RLS ligado; **nunca** cole a chave `service_role`
-   no site.
-7. Publique a pasta `site/` no GitHub Pages (abaixo) e teste:
-   abrir `/admin`, entrar, editar um imóvel, salvar e conferir no
-   site. Depois troque as fotos de estoque pelas reais pelo painel.
+## Supabase e publicação
 
-Segurança, resumindo: visitante só lê imóvel publicado/vendido;
-rascunho, criação, edição, exclusão e envio de foto só para quem
-estiver logado **e** estiver na tabela `administradores`. Para tirar
-o acesso de alguém, apague a linha dele dessa tabela (comando no
-final do SQL) ou exclua o usuário em Authentication.
+1. Revise o esquema, grants e políticas efetivos do Supabase. Exporte e teste a restauração de registros e arquivos em staging. O [setup histórico](supabase-setup.sql) serve como referência do esquema legado. A versão histórica que contém o seed de oito imóveis está preservada no Git.
+2. Aplique [001_portal_v2.sql](migrations/001_portal_v2.sql) em staging. Ela preserva dados, permite novos status e campos opcionais, registra histórico e remove a exclusão definitiva do fluxo administrativo. Valide com papéis anônimo, autenticado sem vínculo e administrador. Compare contagens e URLs legadas antes de usar a migração em produção.
+3. No servidor de staging, habilite DU_V2_SCHEMA=1 e configure a chave de API pública. Para uploads V2, configure SUPABASE_SERVICE_ROLE_KEY apenas no servidor. O navegador usa a sessão do administrador para enviar novas imagens ao bucket privado fotos-imoveis-v2. O servidor só devolve imagens referenciadas por anúncios em status público. Revise a configuração de URLs de recuperação do Auth para o domínio de staging.
+4. Identifique fotos de estoque e confirme as autorizadas. O bucket público legado permanece para preservar links existentes. Fotos legadas já tornadas públicas não ganham privacidade ao arquivar um anúncio. Antes da produção, inventarie as referências e mova mídia que precise de privacidade para o bucket V2 com validação individual. Não altere a visibilidade do bucket legado de uma vez.
+5. Faça a verificação de staging e aprove a publicação, incluindo domínio, redirects, canonical, sitemap, autorização, métricas e SEO. As fotos privadas ficam sem cache público. Para usar imagens externas autorizadas, mantenha HTTPS e revise os domínios permitidos pelo host.
+6. Para rollback do frontend, restaure a versão anterior do servidor ou desabilite as funções V2 na configuração, mantendo o esquema aditivo. Quando existirem fotos V2, preserve o proxy de mídia e a leitura dos novos status ou valide um rollback compatível no staging. Evite uma versão que reintroduza o catálogo de reserva. Para rollback de dados, use a cópia testada e reconcilie as alterações posteriores à cópia.
 
-## Como publicar no GitHub Pages
+O cliente Auth existente foi mantido para preservar recuperação e convites. A sessão agora fica por aba, com renovação coordenada dentro da aba. Ao implantar a V2, administradores com sessões antigas devem fazer login novamente. Nenhum segredo deve entrar em assets/config.js. A demonstração não altera o Supabase. Uploads parciais que ficaram sem vínculo exigem inventário e limpeza controlada após confirmar referências e retenção. A interface não faz deleção automática.
 
-1. Repositório atual: `theThny/du-corretor-imoveis-ltda` (público).
-2. Envie **o conteúdo desta pasta** (`site/`) para a raiz do
-   repositório — o `index.html` precisa ficar na raiz e a pasta
-   `admin/` vai junto (é ela que faz o endereço `/admin` funcionar).
-3. Em **Settings → Pages → Build and deployment → Source**, escolha
-   **Deploy from a branch**, branch `main`, pasta `/ (root)`, **Save**.
-4. O site fica em https://thethny.github.io/du-corretor-imoveis-ltda/
-   e o painel em https://thethny.github.io/du-corretor-imoveis-ltda/admin/
+## Validação
 
-Para usar um domínio próprio depois (ex.: `ducorretorimoveis.com.br`),
-configure em **Settings → Pages → Custom domain**, aponte o DNS do
-domínio para o GitHub Pages e adicione o novo endereço `/admin` nas
-Redirect URLs do Supabase.
+    npm run check
+    npm test
+    npm run test:browser
 
-> **Fotos:** as fotos atuais dos imóveis de exemplo são de estoque
-> (Unsplash). Troque pelas fotos reais pelo painel antes de divulgar.
+O teste SQL usa Postgres embarcado, com papéis e tabelas de Auth e Storage isolados. O teste no navegador usa Chrome instalado ou Playwright Chromium e simula as respostas do Supabase para login e upload. Configure CHROME_PATH ou instale o binário com npx playwright install chromium caso necessário. As capturas e resultados locais ficam em artifacts/v2. A confirmação do provedor real depende do staging autorizado.
 
-## Contatos configurados
+Para repetir o Lighthouse com a demonstração rodando:
 
-- WhatsApp: (33) 99192-7644
-- Telefone: (33) 99999-4632
-- Instagram: @ducorretor_imoveis_ltda
-- CRECI/MG 6799 J · CRECI 36917F · Avaliador CNAI 36932
+    npx lighthouse http://127.0.0.1:4173/ --chrome-flags="--headless=new" --output=json --output-path=artifacts/v2/lighthouse-home-mobile.json
+
+Roteiro e resultados da entrega em [ENTREGA-V2.md](ENTREGA-V2.md).

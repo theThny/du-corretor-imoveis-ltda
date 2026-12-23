@@ -4,10 +4,9 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Painel de imóveis — Du Corretor Imóveis Ltda</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=3">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,560;9..144,650&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/style.css?v=15">
-<link rel="stylesheet" href="../assets/admin.css?v=6"></head><body>
+<link rel="stylesheet" href="../assets/admin.css?v=7">
+<link rel="stylesheet" href="../assets/property.css?v=2"></head><body>
 
 <header class="admin-top">
   <div class="admin-top-in">
@@ -86,6 +85,7 @@
       </div>
     </div>
 
+    <div class="admin-dashboard" id="admin-dashboard" aria-label="Indicadores do catálogo"></div>
     <div class="app-grid">
       <div class="col-list">
         <div class="list-head">
@@ -99,6 +99,9 @@
             <option value="publicado">Publicados</option>
             <option value="rascunho">Rascunhos</option>
             <option value="vendido">Vendidos</option>
+            <option value="reservado" data-v2 hidden>Reservados</option>
+            <option value="locado" data-v2 hidden>Locados</option>
+            <option value="arquivado" data-v2 hidden>Arquivados</option>
           </select>
         </div>
         <div id="lista" class="lista"></div>
@@ -111,6 +114,7 @@
             <span class="editor-id" id="editor-id"></span>
           </div>
 
+          <fieldset class="editor-section"><legend>Identificação e publicação</legend>
           <div class="field">
             <label for="f-titulo">Título *</label>
             <input id="f-titulo" required maxlength="90" placeholder="Ex.: Casa ampla com quintal">
@@ -136,7 +140,10 @@
               <select id="f-status" required>
                 <option value="publicado">Publicado — aparece no site</option>
                 <option value="rascunho">Rascunho — escondido do site</option>
-                <option value="vendido">Vendido — aparece com selo</option>
+                <option value="vendido">Vendido</option>
+                <option value="reservado" data-v2 hidden>Reservado</option>
+                <option value="locado" data-v2 hidden>Locado</option>
+                <option value="arquivado" data-v2 hidden>Arquivado</option>
               </select>
             </div>
             <div class="field">
@@ -158,6 +165,19 @@
             </div>
           </div>
 
+          </fieldset>
+          <fieldset class="editor-section" data-v2 hidden><legend>Dados para filtros</legend>
+            <div class="grid-2">
+              <label>Preço (R$) <input id="f-preco-numerico" type="number" min="0" max="9999999999.99" step="0.01"></label>
+              <label>Área do terreno (m²) <input id="f-area" type="number" min="0" max="9999999999.99" step="0.01"></label>
+              <label data-residencial>Dormitórios <input id="f-dormitorios" type="number" min="0" max="32767" step="1"></label>
+              <label data-residencial>Banheiros <input id="f-banheiros" type="number" min="0" max="32767" step="1"></label>
+              <label data-residencial>Vagas <input id="f-vagas" type="number" min="0" max="32767" step="1"></label>
+              <label>Finalidade <select id="f-finalidade"><option value="">Não informada</option><option value="venda">Venda</option><option value="locacao">Locação</option></select></label>
+              <label class="field-check"><input id="f-mapa" type="checkbox"> Autorizar mapa aproximado do bairro</label>
+            </div>
+          </fieldset>
+          <fieldset class="editor-section"><legend>Descrição</legend>
           <div class="field">
             <label for="f-resumo">Resumo curto *</label>
             <textarea id="f-resumo" required rows="2" maxlength="180" placeholder="Uma ou duas frases que vendem o imóvel. Aparece logo abaixo do título."></textarea>
@@ -167,7 +187,8 @@
             <textarea id="f-descricao" rows="5" placeholder="Detalhes, condições, documentação, o que tem perto…"></textarea>
           </div>
 
-          <fieldset class="specs-box">
+          </fieldset>
+          <fieldset class="specs-box editor-section">
             <legend>Características</legend>
             <p class="hint">Toque numa sugestão ou adicione as suas. Linhas vazias são ignoradas.</p>
             <div class="chips" id="spec-chips"></div>
@@ -175,29 +196,32 @@
             <button type="button" class="btn-admin" id="btn-add-spec">+ Adicionar característica</button>
           </fieldset>
 
-          <fieldset class="photos-box">
-            <legend>Fotos — até 10 *</legend>
-            <p class="hint"><strong>A primeira foto é a capa</strong> (imagem de destaque nos anúncios). Use as setas para reordenar ou toque em “Tornar capa”. As fotos são reduzidas automaticamente antes de enviar, para o site abrir rápido.</p>
+          <fieldset class="photos-box editor-section">
+            <legend>Fotos · até 10</legend>
+            <p class="hint"><strong>A primeira foto é a capa</strong> (imagem de destaque nos anúncios). Arraste ou use as setas para reordenar ou toque em “Tornar capa”. As fotos são reduzidas automaticamente antes de enviar, para o site abrir rápido.</p>
             <label class="upload-zone" id="upload-zone">
-              <input type="file" id="f-fotos" accept="image/*" multiple hidden>
+              <input type="file" id="f-fotos" accept="image/jpeg,image/png,image/webp" aria-label="Escolher fotos do imóvel" multiple>
               <strong>Toque para escolher fotos</strong>
-              <span id="upload-count">Nenhuma foto ainda</span>
+              <span id="upload-count" role="status">Nenhuma foto ainda</span>
             </label>
             <div id="photo-grid" class="photo-grid"></div>
           </fieldset>
 
+          <details id="history-section" class="editor-section history-section" hidden><summary>Histórico de alterações</summary><ol id="imovel-history"></ol></details>
           <div class="preview-box">
             <h3>Prévia no site</h3>
             <div id="preview"></div>
           </div>
 
-          <p class="form-erros" id="form-erros" role="alert"></p>
+          <p class="form-erros" id="form-erros" role="alert" tabindex="-1"></p>
           <div class="editor-actions">
-            <button type="submit" class="btn-admin btn-red-solid" id="btn-salvar">Salvar imóvel</button>
+            <button type="submit" class="btn-admin btn-red-solid" id="btn-salvar">Salvar alterações</button>
+            <button type="submit" class="btn-admin" id="btn-publicar" value="publicado">Publicar</button>
+            <button type="submit" class="btn-admin" id="btn-rascunho" value="rascunho">Salvar como rascunho</button>
             <button type="button" class="btn-admin" id="btn-duplicar" hidden>Duplicar</button>
-            <button type="button" class="btn-admin btn-danger" id="btn-excluir" hidden>Excluir</button>
+            <button type="button" class="btn-admin btn-danger" id="btn-arquivar" hidden>Arquivar</button>
           </div>
-          <p class="hint">“Salvar imóvel” grava direto no banco de dados: publicado e vendido aparecem no site na hora; rascunho fica escondido.</p>
+          <p class="hint">Imóveis arquivados podem ser recuperados como rascunho. Só os status públicos têm página no site.</p>
         </form>
       </div>
     </div>
@@ -208,7 +232,9 @@
   <p>Painel interno da Du Corretor Imóveis Ltda · CRECI/MG 6799 J · Acesso só para administradores cadastrados.</p>
 </footer>
 
-<script src="../assets/config.js?v=1"></script>
-<script src="../assets/supabase-client.js?v=1"></script>
-<script src="../assets/admin.js?v=5"></script>
+<script src="../assets/config.js?v=2"></script>
+<script src="../assets/supabase-client.js?v=2"></script>
+<script src="../assets/catalog.js?v=2"></script>
+<script src="../assets/property-view.js?v=2"></script>
+<script src="../assets/admin.js?v=7"></script>
 </body></html>

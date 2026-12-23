@@ -1,0 +1,14 @@
+# Keep the Pages build limited to the static public site and admin.
+exclude:
+  - AUDIT.md
+  - ENTREGA-V2.md
+  - README.md
+  - artifacts/
+  - migrations/
+  - node_modules/
+  - package.json
+  - package-lock.json
+  - scripts/
+  - server.cjs
+  - supabase-setup.sql
+  - tests/

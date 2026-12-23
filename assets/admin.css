@@ -108,8 +108,10 @@ legend{font-weight:700;padding:0 8px}
 .spec-row button:hover{color:var(--red);border-color:var(--red)}
 
 /* Fotos */
-.upload-zone{display:block;border:2px dashed #7D6F4E;background:var(--paper);padding:26px 18px;text-align:center;cursor:pointer;margin-bottom:16px}
+.upload-zone{position:relative;display:block;border:2px dashed #7D6F4E;background:var(--paper);padding:26px 18px;text-align:center;cursor:pointer;margin-bottom:16px}
 .upload-zone:hover,.upload-zone.drag{border-color:var(--blue)}
+.upload-zone:focus-within{outline:3px solid #2273ac;outline-offset:3px}
+.upload-zone input[type=file]{position:absolute;width:1px!important;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
 .upload-zone strong{display:block;font-family:var(--serif);font-size:21px;font-weight:560;margin-bottom:4px}
 .upload-zone span{color:var(--ink-soft);font-size:14.5px}
 .photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
@@ -129,9 +131,7 @@ legend{font-weight:700;padding:0 8px}
 
 /* Prévia */
 .preview-box{border-top:3px solid var(--ink);padding-top:18px;margin-bottom:22px}
-.preview-box h3{font-family:var(--serif);font-size:24px;font-weight:560;margin-bottom:6px}
-.preview-box .listing{padding:18px 0}
-@media(min-width:1200px){.preview-box .listing{grid-template-columns:48px 240px 1fr auto}}
+.preview-box>h3{font-family:var(--serif);font-size:24px;font-weight:560;margin-bottom:6px}
 .form-erros{color:var(--red);font-weight:600;white-space:pre-line;margin-bottom:14px}
 .form-erros:empty{display:none}
 .editor-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -154,17 +154,6 @@ legend{font-weight:700;padding:0 8px}
 .admin-link{display:inline-block;padding:8px 0 6px}
 .sessao-info,.editor-id,.aviso{overflow-wrap:anywhere}
 .chips button,.photo-actions button{min-height:40px}
-/* Prévia do card: nunca espremida (o editor tem largura limitada
-   mesmo em tela grande, então o layout de 4 colunas não cabe) */
-@media(min-width:700px){
-  .preview-box .listing{grid-template-columns:44px 220px minmax(0,1fr);gap:14px 24px}
-  .preview-box .listing .num{grid-row:span 2;font-size:32px}
-  .preview-box .listing .listing-photo{grid-row:span 2}
-  .preview-box .listing img{height:100%;min-height:160px}
-  .preview-box .listing .price-col{grid-column:3;display:flex;align-items:baseline;gap:20px;flex-wrap:wrap;border-left:0;padding-left:0;text-align:left}
-  .preview-box .listing .price{margin-top:0;font-size:28px}
-  .preview-box .listing h3{font-size:27px}
-}
 /* Tablet em retrato: login sem esticar de ponta a ponta */
 @media(max-width:899px){
   .login-intro,.login-box{max-width:620px;width:100%}
@@ -197,9 +186,6 @@ legend{font-weight:700;padding:0 8px}
   .publish-actions .btn-admin{flex:1 1 auto}
   .editor-actions .btn-admin{flex:1 1 auto}
   .link-btn{padding:10px 6px}
-  .preview-box .listing{grid-template-columns:minmax(0,1fr);gap:12px}
-  .preview-box .listing .num{font-size:28px}
-  .preview-box .listing img{height:180px}
   .admin-footer{padding:20px 16px 36px}
 }
 
@@ -224,3 +210,31 @@ legend{font-weight:700;padding:0 8px}
 .btn-olho:focus-visible{outline:3px solid var(--blue-text);outline-offset:1px;box-shadow:0 0 0 5px #fff}
 
 .list-tools ::placeholder,.editor ::placeholder{color:#54687F;opacity:1}
+/* V2 dashboard and editor */
+:root { --navy:#10263e; --muted:#4f6172; --paper:#fff; --warm:#f6f3ed; --radius:14px; --shadow:0 6px 24px #12263b0a; }
+html, body { overflow-x:visible; }
+body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+[hidden] { display:none !important; }
+.admin-dashboard { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr)); gap:8px; margin:14px 0; }
+.dashboard-stat { min-width:0; display:grid; justify-items:start; gap:3px; padding:10px 13px; text-align:left; border:1px solid #cbd5dc; border-radius:10px; background:#fff; color:#10263e; cursor:pointer; }
+.dashboard-stat strong { font-size:1.35rem; }
+.dashboard-stat span { font-size:.82rem; }
+.dashboard-stat:hover { border-color:#536e83; }
+.app-grid, .app-grid > *, .editor-section { min-width:0; }
+.editor-section { margin:0 0 14px; padding:12px; border:1px solid #d5dde2; border-radius:10px; }
+.editor-section legend, .history-section summary { font-weight:750; color:#10263e; }
+.editor-section label { display:grid; min-width:0; gap:4px; }
+.editor-section label.field-check { display:flex; align-items:center; gap:8px; }
+.editor-section input:not([type=checkbox]), .editor-section select, .editor-section textarea { width:100%; min-width:0; }
+.photo-origin { display:grid; gap:3px; margin:5px; font-size:.78rem; }
+.photo-origin select { width:100%; }
+.photo-cell { min-width:0; }
+.photo-cell .photo-actions { flex-wrap:wrap; }
+.photo-cell img { user-select:none; }
+.history-section ol { margin:8px 0 0; padding-left:1.4em; }
+.history-section li { overflow-wrap:anywhere; margin-bottom:5px; }
+.preview-box .property-card.listing { max-width:420px; }
+.admin-wrap .form-erros { white-space:pre-line; }
+.editor-id { overflow-wrap:anywhere; }
+@media (max-width:425px) { .admin-top-actions { margin-left:0; } .list-head { align-items:start; flex-wrap:wrap; } .list-tools { grid-template-columns:1fr; } .admin-wrap { padding-inline:12px; } .editor { padding:12px; } .photo-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition-duration:0s !important; } }

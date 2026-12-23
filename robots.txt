@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /du-corretor-imoveis-ltda/admin/
+Disallow: /du-corretor-imoveis-ltda/admin.html

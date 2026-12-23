@@ -1,0 +1,104 @@
+[
+  {
+    "id": "fixture-casa-centro",
+    "titulo": "Casa de teste no Centro",
+    "categoria": "casas",
+    "status": "publicado",
+    "destaque": true,
+    "bairro": "Centro",
+    "cidade": "Malacacheta/MG",
+    "preco": "R$ 520.000",
+    "preco_centavos": 52000000,
+    "area_m2": 220,
+    "dormitorios": 3,
+    "banheiros": 2,
+    "vagas": 2,
+    "finalidade": "venda",
+    "resumo": "Registro sintético de teste.",
+    "descricao": "Registro isolado para validar filtros e galeria.",
+    "specs": {
+      "Dormitórios": "3",
+      "Área do terreno": "220 m²",
+      "Vagas": "2"
+    },
+    "fotos": [
+      "assets/fixture-ilustrativa-a.svg",
+      "assets/fixture-ilustrativa-b.svg"
+    ],
+    "fotos_origem": [
+      "ilustrativa",
+      "ilustrativa"
+    ],
+    "created_at": "2026-01-10T09:00:00Z",
+    "localizacao_aproximada": true
+  },
+  {
+    "id": "fixture-lote-santa-clara",
+    "titulo": "Lote de teste em Santa Clara",
+    "categoria": "lotes",
+    "status": "publicado",
+    "destaque": true,
+    "bairro": "Santa Clara",
+    "cidade": "Água Boa/MG",
+    "preco": "R$ 95.000",
+    "resumo": "Registro sintético para área e cidade.",
+    "specs": {
+      "Área do terreno": "275 m²"
+    },
+    "fotos": [],
+    "created_at": "2026-04-12T09:00:00Z"
+  },
+  {
+    "id": "fixture-chacara",
+    "titulo": "Chácara de teste",
+    "categoria": "chacaras",
+    "status": "publicado",
+    "destaque": true,
+    "bairro": "Zona rural",
+    "cidade": "Franciscópolis/MG",
+    "preco": "Consulte",
+    "resumo": "Registro sintético com preço sob consulta.",
+    "specs": {
+      "Área": "3 alqueires"
+    },
+    "fotos": [],
+    "created_at": "2026-02-20T09:00:00Z"
+  },
+  {
+    "id": "fixture-casa-vendida",
+    "titulo": "Casa de teste vendida",
+    "categoria": "casas",
+    "status": "vendido",
+    "destaque": true,
+    "bairro": "Centro",
+    "cidade": "Malacacheta/MG",
+    "preco": "R$ 420.000",
+    "resumo": "Registro sintético indisponível.",
+    "specs": {},
+    "fotos": []
+  },
+  {
+    "id": "fixture-rascunho",
+    "titulo": "Rascunho de teste",
+    "categoria": "casas",
+    "status": "rascunho",
+    "bairro": "Centro",
+    "cidade": "Malacacheta/MG",
+    "preco": "Consulte",
+    "resumo": "Registro sintético em rascunho.",
+    "specs": {},
+    "fotos": []
+  },
+  {
+    "id": "fixture-arquivado",
+    "titulo": "Imóvel arquivado de teste",
+    "categoria": "lotes",
+    "status": "arquivado",
+    "bairro": "Centro",
+    "cidade": "Malacacheta/MG",
+    "preco": "Consulte",
+    "resumo": "Registro sintético arquivado.",
+    "specs": {},
+    "fotos": []
+  }
+]

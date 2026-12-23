@@ -6,6 +6,8 @@
 
   var SESSION_KEY = "du_admin_session";
   var BUCKET = "fotos-imoveis";
+  var PRIVATE_BUCKET = "fotos-imoveis-v2";
+  var refreshPending = null;
 
   function config() {
     var c = global.DU_CONFIG || {};
@@ -20,20 +22,21 @@
       c.anonKey.length > 20 && c.anonKey.indexOf("COLE") === -1;
   }
 
-  /* ---------- sessão (localStorage, com renovação automática) ---------- */
+  /* ---------- sessão isolada por aba, com renovação automática ---------- */
   function getSession() {
     try {
-      var raw = global.localStorage && global.localStorage.getItem(SESSION_KEY);
+      var raw = global.sessionStorage && global.sessionStorage.getItem(SESSION_KEY);
       var s = raw ? JSON.parse(raw) : null;
       return (s && s.access_token && s.refresh_token) ? s : null;
     } catch (e) { return null; }
   }
   function setSession(s) {
     try {
-      if (s) global.localStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      else global.localStorage.removeItem(SESSION_KEY);
+      if (s) global.sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else global.sessionStorage.removeItem(SESSION_KEY);
     } catch (e) { /* navegador sem storage: sessão dura só a aba */ }
   }
+  try { global.localStorage?.removeItem(SESSION_KEY); } catch (e) { /* armazenamento indisponível */ }
   function sessionFromAuth(data) {
     return {
       access_token: data.access_token,
@@ -71,7 +74,7 @@
     } else if (status === 429) {
       err = new Error("Muitas tentativas em pouco tempo. Aguarde um minuto e tente de novo.");
     } else {
-      err = new Error("O servidor respondeu com erro " + status + (msg ? " (" + msg + ")" : "") + ". Tente de novo em instantes.");
+      err = new Error("O servidor respondeu com erro " + status + ". Confira os dados e tente novamente.");
     }
     err.status = status;
     err.data = data;
@@ -84,7 +87,8 @@
     var headers = { "apikey": c.anonKey };
     if (opts.auth !== false) {
       var s = getSession();
-      headers["Authorization"] = "Bearer " + (opts.token || (s && s.access_token) || c.anonKey);
+      var token = opts.token || (s && s.access_token) || c.anonKey;
+      if (!token.startsWith("sb_publishable_")) headers["Authorization"] = "Bearer " + token;
     }
     if (opts.json !== undefined) headers["Content-Type"] = "application/json";
     if (opts.contentType) headers["Content-Type"] = opts.contentType;
@@ -124,20 +128,23 @@
     });
   }
   function refreshSession() {
+    if (refreshPending) return refreshPending;
     var s = getSession();
     if (!s) return Promise.reject(apiError(401, null));
-    return request("/auth/v1/token?grant_type=refresh_token", {
+    refreshPending = request("/auth/v1/token?grant_type=refresh_token", {
       method: "POST", auth: false,
       json: { refresh_token: s.refresh_token }
     }).then(function (data) {
       var nova = sessionFromAuth(data);
       if (!nova.user && s.user) nova.user = s.user;
+      if (getSession()?.refresh_token !== s.refresh_token) throw apiError(401, null);
       setSession(nova);
       return nova;
     }).catch(function (err) {
-      setSession(null);
+      if (getSession()?.refresh_token === s.refresh_token && !err.network && err.status < 500) setSession(null);
       throw err;
-    });
+    }).finally(function () { refreshPending = null; });
+    return refreshPending;
   }
   /* Garante sessão válida (renova se estiver perto de vencer). */
   function ensureSession() {
@@ -166,21 +173,43 @@
   }
 
   /* ---------- imóveis (REST) ---------- */
-  var COLUNAS = "id,titulo,categoria,status,destaque,bairro,cidade,preco,resumo,descricao,specs,fotos,ordem";
+  var COLUNAS = "id,titulo,categoria,status,destaque,bairro,cidade,preco,resumo,descricao,specs,fotos,ordem,created_at,updated_at";
+  function columns() {
+    return COLUNAS + (global.DU_CONFIG?.V2_SCHEMA
+      ? ",preco_centavos,area_m2,dormitorios,banheiros,vagas,finalidade,publicado_em,fotos_origem,localizacao_aproximada" : "");
+  }
+  async function readListings(query, options) {
+    var records = [];
+    for (var offset = 0; ; offset += 200) {
+      var page = await request("/rest/v1/imoveis?select=" + columns() + query + "&order=ordem.asc,created_at.asc,id.asc&limit=200&offset=" + offset, options);
+      if (!Array.isArray(page)) throw new Error("O servidor não retornou uma lista de imóveis.");
+      records.push(...page);
+      if (page.length < 200) return records;
+    }
+  }
   function listPublic(signal) {
-    return request("/rest/v1/imoveis?select=" + COLUNAS +
-      "&status=neq.rascunho&order=ordem.asc,created_at.asc",
-      { token: config().anonKey, signal: signal });
+    return readListings("&status=in.(publicado,reservado,vendido,locado)", { token: config().anonKey, signal: signal });
   }
-  function listAll() {
-    return request("/rest/v1/imoveis?select=" + COLUNAS + "&order=ordem.asc,created_at.asc", {});
+  function listAll() { return readListings("", {}); }
+  function saveImovel(im, current) {
+    var path = "/rest/v1/imoveis";
+    if (current) {
+      path += "?id=eq." + encodeURIComponent(current.id);
+      if (current.updated_at) path += "&updated_at=eq." + encodeURIComponent(current.updated_at);
+      im = { ...im };
+      delete im.id;
+    }
+    path += (current ? "&" : "?") + "select=" + columns();
+    return request(path, {
+      method: current ? "PATCH" : "POST", prefer: "return=representation", json: im
+    }).then(function (rows) {
+      if (!rows?.[0]) throw new Error("O registro mudou em outra sessão. Preserve suas edições e recarregue o catálogo antes de salvar.");
+      return rows[0];
+    });
   }
-  function upsertImovel(im) {
-    return request("/rest/v1/imoveis?on_conflict=id", {
-      method: "POST",
-      prefer: "resolution=merge-duplicates,return=representation",
-      json: [im]
-    }).then(function (rows) { return rows && rows[0]; });
+  function historyFor(id) {
+    return request("/rest/v1/imovel_historico?select=acao,criado_em,estado_anterior,estado_novo,campos_alterados&imovel_id=eq." +
+      encodeURIComponent(id) + "&order=criado_em.desc&limit=12", {});
   }
   /* Confere se o usuário logado está na lista de administradores. */
   function checkAdmin(userId) {
@@ -188,31 +217,28 @@
       encodeURIComponent(userId), {})
       .then(function (rows) { return !!(rows && rows.length); });
   }
-  function deleteImovel(id) {
-    return request("/rest/v1/imoveis?id=eq." + encodeURIComponent(id), {
-      method: "DELETE", prefer: "return=minimal"
-    });
-  }
-
   /* ---------- fotos (Storage) ---------- */
   function publicFotoUrl(path) {
     return config().url + "/storage/v1/object/public/" + BUCKET + "/" + path;
   }
-  function storagePathFromUrl(url) {
-    var marca = "/storage/v1/object/public/" + BUCKET + "/";
-    var i = String(url || "").indexOf(marca);
-    return i === -1 ? null : decodeURIComponent(String(url).slice(i + marca.length));
-  }
   function uploadFoto(path, blob) {
-    return request("/storage/v1/object/" + BUCKET + "/" + path, {
+    var privateMedia = global.DU_CONFIG?.PRIVATE_MEDIA;
+    if (global.DU_CONFIG?.V2_SCHEMA && !privateMedia) return Promise.reject(new Error("O armazenamento privado não está configurado."));
+    var bucket = privateMedia ? PRIVATE_BUCKET : BUCKET;
+    return request("/storage/v1/object/" + bucket + "/" + path, {
       method: "POST", body: blob, contentType: "image/jpeg"
-    }).then(function () { return publicFotoUrl(path); });
+    }).then(function () { return privateMedia ? "du-media:" + path : publicFotoUrl(path); });
   }
-  function deleteFotos(paths) {
-    if (!paths || !paths.length) return Promise.resolve();
-    return request("/storage/v1/object/" + BUCKET, {
-      method: "DELETE", json: { prefixes: paths }
+  async function previewFoto(value) {
+    if (!/^du-media:[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9-]+\.jpg$/.test(value)) return value;
+    var session = await ensureSession();
+    if (!session) throw apiError(401, null);
+    var c = config();
+    var response = await global.fetch(c.url + "/storage/v1/object/authenticated/" + PRIVATE_BUCKET + "/" + value.slice(9), {
+      headers: { apikey: c.anonKey, Authorization: "Bearer " + session.access_token }
     });
+    if (!response.ok) throw apiError(response.status, null);
+    return URL.createObjectURL(await response.blob());
   }
 
   var api = {
@@ -227,13 +253,12 @@
     updatePassword: updatePassword,
     listPublic: listPublic,
     listAll: listAll,
-    upsertImovel: upsertImovel,
+    saveImovel: saveImovel,
+    historyFor: historyFor,
     checkAdmin: checkAdmin,
-    deleteImovel: deleteImovel,
     publicFotoUrl: publicFotoUrl,
-    storagePathFromUrl: storagePathFromUrl,
     uploadFoto: uploadFoto,
-    deleteFotos: deleteFotos,
+    previewFoto: previewFoto,
     _apiError: apiError
   };
 
