@@ -60,11 +60,9 @@ button, select, summary { cursor: pointer; }
 .home-search button { grid-column: 1 / -1; }
 .home-search label, .filter-panel label { display: grid; gap: 5px; color: var(--ink); font-size: .83rem; font-weight: 700; min-width: 0; }
 .home-search :is(select, input), .filter-panel :is(input, select, textarea) { min-width: 0; width: 100%; min-height: 44px; padding: 7px 9px; border: 1px solid #a9b6bf; border-radius: 7px; color: var(--ink); font-weight: 450; background: white; }
-.hero-portrait { display: grid; grid-template-columns: 94px minmax(0, 1fr); align-items: center; gap: 16px; min-width: 0; overflow: hidden; border-radius: var(--radius); background: var(--navy); color: white; text-decoration: none; }
-.hero-portrait .broker-image { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
-.hero-portrait div { display: grid; padding: 0 14px 0 0; }
-.hero-portrait strong { font-family: var(--serif); font-size: 1.35rem; line-height: 1.2; }
-.hero-portrait span { color: #e0eaf0; font-size: .83rem; }
+.hero-city { position: relative; min-width: 0; aspect-ratio: 4 / 3; max-height: 340px; overflow: hidden; border-radius: var(--radius); background: var(--navy); }
+.hero-city img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 32%; }
+.hero-city figcaption { position: absolute; inset: auto 0 0; padding: 22px 14px 12px; color: white; background: linear-gradient(transparent, #0b1c2de6); font-size: .85rem; font-weight: 700; }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 22px; }
 .property-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: clamp(14px, 2vw, 24px); align-items: stretch; }
 .property-grid:has(> .property-card:only-child) { grid-template-columns: minmax(0, 390px); }
@@ -165,10 +163,9 @@ button, select, summary { cursor: pointer; }
   .header-contact.btn { display: inline-flex; }
   .menu-btn, .mobile-nav { display: none; }
   .hero-grid { grid-template-columns: minmax(0, 1.6fr) minmax(230px, .8fr); gap: clamp(26px, 5vw, 70px); }
-  .hero-portrait { position: relative; display: block; min-height: 360px; }
-  .hero-portrait .broker-image { height: 100%; position: absolute; inset: 0; object-position: center 27%; }
-  .hero-portrait div { position: absolute; inset: auto 0 0; padding: 24px 18px 16px; background: linear-gradient(transparent, #10263e 35%); }
-  .hero-portrait strong { font-size: 1.65rem; }
+  .hero-city { aspect-ratio: auto; min-height: 375px; max-height: none; }
+  .hero-city img { object-position: center 28%; }
+  .hero-city figcaption { padding: 28px 18px 14px; font-size: .95rem; }
   .home-search { display: flex; flex-wrap: wrap; }
   .home-search label { flex: 1 1 110px; }
   .home-search button { flex: 1 0 auto; }
