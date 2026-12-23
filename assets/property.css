@@ -4,7 +4,8 @@
 .property-image-card { aspect-ratio: 4 / 3; }
 .property-image img { width: 100%; height: 100%; object-fit: cover; }
 .property-image .media-empty { position: absolute; inset: 0; display: grid; place-content: center; color: #334d63; font-size: .9rem; padding: 10px; text-align: center; }
-.media-note { position: absolute; left: 9px; bottom: 9px; background: #10263e; color: white; font-size: .72rem; padding: 4px 8px; border-radius: 5px; }
+.media-note { position: absolute; left: 9px; bottom: 9px; max-width: calc(100% - 18px); background: #10263e; color: white; font-size: .72rem; padding: 4px 8px; border-radius: 5px; }
+.gallery-stage .media-note { bottom: auto; top: 9px; }
 .property-card-top { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 4px; color: var(--muted); font-size: .77rem; font-weight: 700; }
 .property-status { display: inline-flex; align-self: start; color: #25455e; background: #e8eff3; border-radius: 5px; font-size: .8rem; padding: 3px 7px; font-weight: 720; }
 .property-price { color: var(--navy); font-size: clamp(1.14rem, 2vw, 1.55rem); font-weight: 780; overflow-wrap: anywhere; line-height: 1.25; }

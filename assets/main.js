@@ -9,11 +9,22 @@
   const menu = document.querySelector(".menu-btn");
   const mobileNav = byId("menu-mobile");
   if (menu && mobileNav) {
+    const label = menu.querySelector(".menu-label");
     const toggle = open => {
       menu.setAttribute("aria-expanded", String(open));
       mobileNav.hidden = !open;
+      label.textContent = open ? "Fechar" : "Menu";
     };
-    menu.addEventListener("click", () => toggle(menu.getAttribute("aria-expanded") !== "true"));
+    menu.addEventListener("click", () => toggle(mobileNav.hidden));
+    document.addEventListener("pointerdown", event => {
+      if (!mobileNav.hidden && !menu.contains(event.target) && !mobileNav.contains(event.target)) toggle(false);
+    });
+    mobileNav.addEventListener("focusout", event => {
+      if (event.relatedTarget && !mobileNav.contains(event.relatedTarget) && event.relatedTarget !== menu) toggle(false);
+    });
+    window.matchMedia("(min-width: 850px)").addEventListener("change", event => {
+      if (event.matches) toggle(false);
+    });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && !mobileNav.hidden) {
         toggle(false);
@@ -26,6 +37,17 @@
     const img = event.target;
     const media = img instanceof HTMLImageElement && img.closest(".property-image");
     if (!media) return;
+    if (img.dataset.fallback) {
+      const replacement = img.dataset.fallback;
+      delete img.dataset.fallback;
+      img.removeAttribute("srcset");
+      img.removeAttribute("sizes");
+      img.alt = "Exemplo ilustrativo da categoria do imóvel";
+      media.querySelector(".media-note").hidden = false;
+      media.querySelector(".media-note").textContent = "Imagem ilustrativa · exemplo da categoria";
+      img.src = replacement;
+      return;
+    }
     img.hidden = true;
     media.querySelector(".media-empty").hidden = false;
     const label = media.querySelector(".media-note");
@@ -69,6 +91,34 @@
     select.replaceChildren(...values.map(([value, text]) => new Option(text, value)));
     select.value = active || "";
   }
+  function bindHomePrice(rows) {
+    const topPrice = rows.reduce((highest, im) => Math.max(highest, model.priceCents(im) ?? 0), 0) / 100;
+    if (topPrice <= 0) return;
+    const desired = Math.max(1000, topPrice / 60);
+    const magnitude = 10 ** Math.floor(Math.log10(desired));
+    const step = magnitude * [1, 2, 5, 10].find(unit => unit * magnitude >= desired);
+    const ceiling = Math.ceil(topPrice / step) * step + step;
+    const slider = byId("home-price-range");
+    const field = byId("home-max");
+    const output = byId("home-price-value");
+    const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+    slider.step = String(step);
+    slider.max = String(ceiling);
+    slider.value = slider.max;
+    slider.disabled = false;
+    byId("home-price").hidden = false;
+    function sync() {
+      const unlimited = slider.valueAsNumber === ceiling;
+      field.disabled = unlimited;
+      field.value = unlimited ? "" : slider.value;
+      output.value = unlimited ? "Sem limite" : currency.format(slider.valueAsNumber);
+      slider.setAttribute("aria-valuetext", output.value);
+      slider.style.setProperty("--price-progress", (100 * slider.valueAsNumber / ceiling) + "%");
+    }
+    slider.addEventListener("input", sync);
+    window.addEventListener("pageshow", sync);
+    sync();
+  }
   function mountHome(rows) {
     const active = rows.filter(im => im.status === "publicado");
     const featured = active.filter(im => im.destaque).slice(0, 6);
@@ -84,9 +134,7 @@
         '<span>' + view.esc(value) + '</span><span aria-hidden="true">↗</span></a>').join("");
       byId(id).parentElement.hidden = !values.length;
     }
-    const price = byId("home-max");
-    price.closest("label").hidden = !active.some(im => model.priceCents(im) !== null);
-    price.disabled = price.closest("label").hidden;
+    bindHomePrice(active);
   }
   function mountCatalog(rows) {
     const active = rows.filter(im => im.status === "publicado");
@@ -200,7 +248,7 @@
   }
   function bindDetail(detail, im, url) {
     const gallery = detail.querySelector("[data-gallery]");
-    const photos = view.photos(im);
+    const photos = view.displayPhotos(im);
     if (photos.length) {
       let index = 0;
       let startX;

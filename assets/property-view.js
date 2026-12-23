@@ -2,6 +2,9 @@
 (function (root) {
   "use strict";
   const model = typeof module === "object" ? require("./catalog.js") : root.DuCatalog;
+  const illustrationFiles = new Map([
+    ["casas", "casa"], ["lotes", "lote"], ["chacaras", "chacara"], ["comercial", "comercial"]
+  ]);
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
   }
@@ -27,9 +30,22 @@
       return { url, type, label: type === "ilustrativa" ? "Imagem ilustrativa" : type === "pendente" ? "Autenticidade a confirmar" : "" };
     }).filter(Boolean);
   }
+  function illustration(im) {
+    return {
+      url: "assets/ilustrativa-" + (illustrationFiles.get(im.categoria) || "casa") + ".webp",
+      type: "ilustrativa",
+      label: "Imagem ilustrativa · exemplo da categoria",
+      demo: true
+    };
+  }
+  function displayPhotos(im, preview = false) {
+    const stored = photos(im, preview);
+    return stored.length || preview ? stored : [illustration(im)];
+  }
   function image(photo, im, options = {}) {
     const kind = options.kind || "card";
     const alt = photo?.type === "real" ? "Foto de " + im.titulo : photo?.label;
+    const fallback = photo && !photo.demo && !options.preview ? illustration(im).url : "";
     let responsive = "";
     if (photo && kind !== "zoom" && /^https:\/\/images\.unsplash\.com\//i.test(photo.url)) {
       const variants = [400, 800, 1200].map(width => {
@@ -44,9 +60,10 @@
     }
     return '<div class="property-image property-image-' + kind + '">' +
       (photo ? '<img src="' + esc(photo.url) + '" alt="' + esc(alt) + '" width="800" height="600"' + responsive +
+        (fallback ? ' data-fallback="' + esc(fallback) + '"' : '') +
         (options.eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">' : "") +
       '<span class="media-empty"' + (photo ? " hidden" : "") + '>Foto indisponível</span>' +
-      (photo?.label ? '<span class="media-note">' + esc(photo.label) + '</span>' : '') + '</div>';
+      (photo?.label || fallback ? '<span class="media-note"' + (!photo?.label ? ' hidden' : '') + '>' + esc(photo?.label) + '</span>' : '') + '</div>';
   }
   function location(im) {
     return [im.bairro, im.cidade].filter(Boolean).join(" · ");
@@ -59,7 +76,7 @@
     const labels = Object.entries(im.specs || {}).filter(([, value]) => String(value || "").trim()).slice(0, 3);
     const title = im.titulo || "Título do imóvel";
     const link = detailLink(im, options.clean);
-    return '<article class="property-card listing">' + image(photos(im, options.preview)[0], im, options) +
+    return '<article class="property-card listing">' + image(displayPhotos(im, options.preview)[0], im, options) +
       '<div class="property-card-body"><div class="property-card-top"><p>' + esc(type) + '</p>' +
       (im.status && im.status !== "publicado" ? '<span class="property-status">' + esc(model.statuses[im.status] || im.status) + '</span>' : '') +
       '</div><p class="property-price">' + esc(model.price(im)) + '</p><h3>' +
@@ -73,7 +90,7 @@
     return "https://wa.me/5533991927644?text=" + encodeURIComponent(message);
   }
   function detail(im, rows, url, clean = false) {
-    const gallery = photos(im);
+    const gallery = displayPhotos(im);
     const current = gallery[0];
     const available = im.status === "publicado";
     const place = location(im);
@@ -119,7 +136,7 @@
       (related.length ? '<section class="detail-section"><h2>Imóveis semelhantes</h2><div class="property-grid">' +
         related.map(row => card(row, { clean })).join("") + '</div></section>' : '');
   }
-  const api = { esc, photos, mediaUrl, image, card, detail, detailLink, whats, location };
+  const api = { esc, photos, displayPhotos, mediaUrl, image, card, detail, detailLink, whats, location };
   if (typeof module === "object") module.exports = api;
   else root.DuProperty = api;
 })(globalThis);

@@ -25,7 +25,10 @@ test("mídia ausente, estoque e texto externo são tratados com segurança", () 
   assert.equal(view.photos({ fotos: ["https://images.unsplash.com/test"], fotos_origem: ["real"] })[0].type, "ilustrativa");
   assert.equal(view.photos({ fotos: ["javascript:alert(1)", "http://fixture.invalid/photo.jpg"] }).length, 0);
   assert.equal(view.mediaUrl("du-media:casa/ea23-13.jpg"), "/media/casa/ea23-13.jpg");
-  assert.match(view.card(rows[1]), /Foto indisponível/);
+  assert.match(view.card(rows[1]), /ilustrativa-lote\.webp/);
+  assert.match(view.card(rows[1]), /Imagem ilustrativa · exemplo da categoria/);
+  assert.doesNotMatch(view.card(rows[1], { preview: true }), /ilustrativa-lote\.webp/);
+  assert.match(view.card(rows[0]), /src="assets\/ilustrativa-casa\.webp"/);
   assert.match(view.card({ ...rows[1], titulo: "<Teste>" }), /&lt;Teste&gt;/);
 });
 test("anúncio contextualiza cada mensagem e bloqueia visita para vendido", () => {

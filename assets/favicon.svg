@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Du Corretor Imóveis Ltda">
-  <circle cx="32" cy="32" r="31" fill="#FFFFFF"/>
-  <g transform="translate(6.4 7) scale(0.8)" fill="none" stroke-width="9" stroke-linejoin="miter">
-    <path d="M28 50 L44 16 L60 50" stroke="#35A3B4"/>
-    <path d="M16 50 L32 16 L48 50" stroke="#1E7FB8"/>
-    <path d="M4 50 L20 16 L36 50" stroke="#C1272D"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Du Corretor Imóveis Ltda">
+  <circle cx="32" cy="32" r="31" fill="#fff"/>
+  <g fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 36 43 20 55 36" stroke="#35A3B4"/>
+    <path d="M21 36 32 20 44 36" stroke="#1E7FB8"/>
+    <path d="M9 36 21 20 33 36" stroke="#C1272D"/>
   </g>
+  <path d="M16 38h4v4h-4zm6 0h4v4h-4zm-6 6h4v4h-4zm6 0h4v4h-4z" fill="#C1272D"/>
 </svg>
